@@ -1,8 +1,9 @@
 # HANDOFF.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
 ## Current Status
-- **Active Phase**: Phase 7.5.5 complete; **paused for Final Release Sign-Off** (not pushed, not tagged).
-- **Last Completed Milestone**: Phase 7.5.5 (2026-12-18)
+- **Phase 7 complete.** [KVM Manager v0.1.0](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.0) is published on Forgejo (release 43).
+- The atomic push published `main` and annotated tag `v0.1.0` (`f3a579b`). At publication, anonymous HTTPS lookup confirmed that `HEAD`, `main`, and the peeled tag all resolved to `4d5c8471735c49d6dc4aa54fe8484e8a2ee703a6`.
+- Installation from the public repository, enablement, and panel open/close passed. The installed checkout matched the tagged commit and remained enabled. The release includes five screenshots from the tag.
 
 ## What Changed (Phase 7.5.1 – 7.5.5)
 1. **Unreadable peer disk safety split (7.5.1 + 7.5.5 P1 #1 — `backend/disks.py`, `backend/cloning.py`, `backend/storage.py`, `tests/test_disks.py`, `tests/test_wizard.py`)**:
@@ -23,7 +24,7 @@
 - Clean clone `python3 -W error::ResourceWarning -m unittest discover -s tests -v`: **210/210 OK** (zero `ResourceWarning`s).
 - Clean clone `omarchy plugin validate`: **exit 0**.
 - Clean clone `omarchy agent look plugin --set mockCount=5`: **exit 0**, `56x26`, zero QML errors.
-- Plugin install/enable/open-close/disable/remove lifecycle: **PASS** (zero residual files or enabled state).
+- Pre-release install/enable/open-close/disable/remove lifecycle: **PASS** (zero residual files or enabled state).
 - Anonymous HTTPS remote reachability (`https://git.cloudadrift.net/mcsco/kvm-widget.git`): **PASS** (exit 0).
 - Live `qemu:///system` acceptance suites (7.2 + 7.5.2): **20/20 PASS**; host spotless (`domains: []`, `pools: []`).
 
@@ -33,4 +34,4 @@
 - Interactive GUI file selection inside a live Zenity dialog and Omarchy panel focus restoration after dialog close remain a manual desktop check (`zenity --file-selection` argv launch and cancellation verified on Wayland; `kdialog` not installed on host).
 
 ## Next Step
-Await **Final Release Sign-Off** and explicit authorization before tagging `v0.1.0` and pushing to `origin`.
+No publication work remains. The outstanding manual desktop check is to select a file in Zenity and verify that keyboard focus returns to the Omarchy panel.
