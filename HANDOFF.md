@@ -1,7 +1,9 @@
 # HANDOFF.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
 ## Current Status
-- **v0.1.1** includes the approved popup layout and refreshed screenshots from the mock inventory. The VM backend and bar indicator are unchanged.
+- [KVM Manager v0.1.1](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.1) is published on Forgejo (release 49). It includes the approved popup layout and refreshed mock screenshots. The VM backend and bar indicator are unchanged.
+- Pushed `main` and annotated tag `v0.1.1` atomically. Verified commit `66c2944` over public HTTPS and checked all five release downloads against the tagged files.
+- The installed preview matched the release QML. Omarchy updated the enabled plugin to a clean checkout of `v0.1.1`. Manifest validation passed and the live 488-pixel popup opened and closed successfully.
 
 ## Previous release
 - **Phase 7 complete.** [KVM Manager v0.1.0](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.0) is published on Forgejo (release 43).
