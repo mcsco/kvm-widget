@@ -595,7 +595,8 @@ Panel {
     yielding: root.yieldingFocus || root.filePickerActive
     centerOnBar: false
     focusTarget: panel.loadedContent ? panel.loadedContent.searchInput : null
-    contentWidth: panel.fittedContentWidth(Style.space(400))
+    padding: Style.space(20)
+    contentWidth: panel.fittedContentWidth(Style.space(488))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
@@ -631,31 +632,31 @@ Panel {
 
         ColumnLayout {
           id: mainColumn
-          width: panelScroll.width - (panelScroll.contentHeight > panelScroll.height + 1 ? Style.space(6) : 0)
-          spacing: Style.spacing.lg
+          width: panelScroll.width - (panelScroll.contentHeight > panelScroll.height + 1 ? Style.spacing.xl : 0)
+          spacing: Style.spacing.xxl
 
         // ---- Header
         RowLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.md
+          spacing: Style.spacing.xl
 
           Text {
             text: "\uf233"
             textFormat: Text.PlainText
             font.family: root.fontFamily
-            font.pixelSize: Style.font.iconLarge
+            font.pixelSize: Style.font.display
             color: root.accentColor
           }
 
           ColumnLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xxs
+            spacing: Style.spacing.xs
 
             Text {
               text: i18n.t("widget.title")
               textFormat: Text.PlainText
               font.family: root.fontFamily
-              font.pixelSize: Style.font.title
+              font.pixelSize: Style.font.heading
               font.bold: true
               color: root.foreground
               elide: Text.ElideRight
@@ -666,7 +667,7 @@ Panel {
               text: root.headerSubtitleText
               textFormat: Text.PlainText
               font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: Style.font.body
               color: (root.connectionState === "unavailable" || root.inventoryStale)
                 ? root.warningColor
                 : root.secondaryColor
@@ -677,8 +678,8 @@ Panel {
 
           Rectangle {
             id: virtManagerBtn
-            implicitWidth: vmBtnRow.implicitWidth + Style.space(14)
-            implicitHeight: Style.space(26)
+            implicitWidth: vmBtnRow.implicitWidth + 2 * Style.spacing.controlPaddingX
+            implicitHeight: Style.space(32)
             radius: Style.cornerRadius
             opacity: root.virtManagerAvailable ? 1.0 : 0.45
             color: (vmBtnMouse.containsMouse && root.virtManagerAvailable) ? Style.hoverFill : Style.normalFill
@@ -688,13 +689,13 @@ Panel {
             RowLayout {
               id: vmBtnRow
               anchors.centerIn: parent
-              spacing: Style.spacing.xs
+              spacing: Style.spacing.md
 
               Text {
                 text: "\uf08e"
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.body
                 color: root.foreground
               }
 
@@ -702,7 +703,7 @@ Panel {
                 text: "virt-manager"
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: root.foreground
               }
             }
@@ -728,7 +729,7 @@ Panel {
         // ---- Single Search Input (KeyboardPanel-friendly FilterInput)
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(32)
+          implicitHeight: Style.space(38)
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -736,15 +737,15 @@ Panel {
 
           RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: Style.spacing.lg
-            anchors.rightMargin: Style.spacing.lg
-            spacing: Style.spacing.md
+            anchors.leftMargin: Style.spacing.rowPaddingX
+            anchors.rightMargin: Style.spacing.rowPaddingX
+            spacing: Style.spacing.xl
 
             Text {
               text: "\uf002"
               textFormat: Text.PlainText
               font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: Style.font.body
               color: root.secondaryColor
             }
 
@@ -757,7 +758,7 @@ Panel {
                 anchors.fill: parent
                 verticalAlignment: TextInput.AlignVCenter
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.body
+                font.pixelSize: Style.font.title
                 color: root.foreground
                 text: root.searchQuery
                 onTextChanged: root.searchQuery = text
@@ -786,7 +787,7 @@ Panel {
                 text: i18n.t("search.placeholder")
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.body
+                font.pixelSize: Style.font.title
                 color: root.secondaryColor
                 elide: Text.ElideRight
               }
@@ -797,7 +798,7 @@ Panel {
         // ---- State Filter Tabs
         RowLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.sm
+          spacing: Style.spacing.lg
 
           Repeater {
             model: [
@@ -811,7 +812,7 @@ Panel {
               required property var modelData
               readonly property bool selected: root.activeFilter === modelData.id
               Layout.fillWidth: true
-              implicitHeight: Style.space(26)
+              implicitHeight: Style.space(32)
               radius: Style.cornerRadius
               color: selected ? Style.selectedFill : (tabMouse.containsMouse ? Style.hoverFill : "transparent")
               border.width: selected ? Style.selectedBorderWidth : 0
@@ -822,7 +823,7 @@ Panel {
                 text: modelData.label
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.body
                 font.bold: selected
                 color: selected ? root.accentColor : root.foreground
               }
@@ -842,7 +843,7 @@ Panel {
         Rectangle {
           visible: root.cloneJob !== null && String(root.cloneJob.state || "idle") !== "idle"
           Layout.fillWidth: true
-          implicitHeight: cloneJobCol.implicitHeight + Style.space(14)
+          implicitHeight: cloneJobCol.implicitHeight + 2 * Style.spacing.xl
           radius: Style.cornerRadius
           color: Style.hoverFill
           border.width: Math.max(1, Style.normalBorderWidth)
@@ -858,13 +859,13 @@ Panel {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.spacing.md
-            anchors.rightMargin: Style.spacing.md
-            spacing: Style.spacing.xs
+            anchors.leftMargin: Style.spacing.rowPaddingX
+            anchors.rightMargin: Style.spacing.rowPaddingX
+            spacing: Style.spacing.md
 
             RowLayout {
               Layout.fillWidth: true
-              spacing: Style.spacing.sm
+              spacing: Style.spacing.lg
 
               Text {
                 readonly property string hdrText: {
@@ -880,7 +881,7 @@ Panel {
                 text: hdrText
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.subtitle
                 font.bold: true
                 color: {
                   var st = root.cloneJob ? String(root.cloneJob.state || "") : ""
@@ -895,7 +896,7 @@ Panel {
               Rectangle {
                 visible: root.cloneActive
                 implicitWidth: cancelCloneTxt.implicitWidth + Style.space(12)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: cancelCloneMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -907,7 +908,7 @@ Panel {
                   text: i18n.t("clone.cancel")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   font.bold: true
                   color: root.urgentColor
                 }
@@ -925,7 +926,7 @@ Panel {
               Rectangle {
                 visible: root.cloneJob !== null && Array.isArray(root.cloneJob.logLines) && root.cloneJob.logLines.length > 0
                 implicitWidth: copyCloneTxt.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: copyCloneMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -937,7 +938,7 @@ Panel {
                   text: i18n.t("clone.copyLog")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.foreground
                 }
                 MouseArea {
@@ -954,7 +955,7 @@ Panel {
               Rectangle {
                 visible: !root.cloneActive
                 implicitWidth: dismissCloneTxt.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: dismissCloneMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -966,7 +967,7 @@ Panel {
                   text: i18n.t("clone.dismiss")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.foreground
                 }
                 MouseArea {
@@ -989,7 +990,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: (root.cloneJob && root.cloneJob.state === "failed") ? root.urgentColor : root.secondaryColor
               Layout.fillWidth: true
             }
@@ -1022,7 +1023,7 @@ Panel {
                   textFormat: Text.PlainText
                   wrapMode: Text.WrapAnywhere
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.secondaryColor
                 }
               }
@@ -1031,13 +1032,13 @@ Panel {
             ColumnLayout {
               visible: root.cloneJob !== null && Array.isArray(root.cloneJob.partialArtifacts) && root.cloneJob.partialArtifacts.length > 0
               Layout.fillWidth: true
-              spacing: Style.spacing.xxs
+              spacing: Style.spacing.xs
 
               Text {
                 text: i18n.t("clone.partialArtifacts")
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: true
                 color: root.warningColor
                 Layout.fillWidth: true
@@ -1051,7 +1052,7 @@ Panel {
                   textFormat: Text.PlainText
                   wrapMode: Text.WrapAnywhere
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.warningColor
                   Layout.fillWidth: true
                 }
@@ -1064,7 +1065,7 @@ Panel {
         Rectangle {
           visible: root.createJob !== null && String(root.createJob.state || "idle") !== "idle"
           Layout.fillWidth: true
-          implicitHeight: createJobCol.implicitHeight + Style.space(14)
+          implicitHeight: createJobCol.implicitHeight + 2 * Style.spacing.xl
           radius: Style.cornerRadius
           color: Style.hoverFill
           border.width: Math.max(1, Style.normalBorderWidth)
@@ -1080,13 +1081,13 @@ Panel {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.spacing.md
-            anchors.rightMargin: Style.spacing.md
-            spacing: Style.spacing.xs
+            anchors.leftMargin: Style.spacing.rowPaddingX
+            anchors.rightMargin: Style.spacing.rowPaddingX
+            spacing: Style.spacing.md
 
             RowLayout {
               Layout.fillWidth: true
-              spacing: Style.spacing.sm
+              spacing: Style.spacing.lg
 
               Text {
                 readonly property string hdrText: {
@@ -1102,7 +1103,7 @@ Panel {
                 text: hdrText
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.subtitle
                 font.bold: true
                 color: {
                   var st = root.createJob ? String(root.createJob.state || "") : ""
@@ -1117,7 +1118,7 @@ Panel {
               Rectangle {
                 visible: root.createActive
                 implicitWidth: cancelCreateTxt.implicitWidth + Style.space(12)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: cancelCreateMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1129,7 +1130,7 @@ Panel {
                   text: i18n.t("wizard.cancelJob")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   font.bold: true
                   color: root.urgentColor
                 }
@@ -1147,7 +1148,7 @@ Panel {
               Rectangle {
                 visible: root.createJob !== null && Array.isArray(root.createJob.logLines) && root.createJob.logLines.length > 0
                 implicitWidth: copyCreateTxt.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: copyCreateMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1159,7 +1160,7 @@ Panel {
                   text: i18n.t("wizard.copyLog")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.foreground
                 }
                 MouseArea {
@@ -1176,7 +1177,7 @@ Panel {
               Rectangle {
                 visible: !root.createActive
                 implicitWidth: dismissCreateTxt.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: dismissCreateMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1188,7 +1189,7 @@ Panel {
                   text: i18n.t("wizard.dismiss")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.foreground
                 }
                 MouseArea {
@@ -1209,7 +1210,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.secondaryColor
               Layout.fillWidth: true
             }
@@ -1222,7 +1223,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: (root.createJob && root.createJob.state === "failed") ? root.urgentColor : root.secondaryColor
               Layout.fillWidth: true
             }
@@ -1255,7 +1256,7 @@ Panel {
                   textFormat: Text.PlainText
                   wrapMode: Text.WrapAnywhere
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.secondaryColor
                 }
               }
@@ -1264,13 +1265,13 @@ Panel {
             ColumnLayout {
               visible: root.createJob !== null && Array.isArray(root.createJob.partialArtifacts) && root.createJob.partialArtifacts.length > 0
               Layout.fillWidth: true
-              spacing: Style.spacing.xxs
+              spacing: Style.spacing.xs
 
               Text {
                 text: i18n.t("wizard.partialArtifactsHeader")
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: true
                 color: root.warningColor
                 Layout.fillWidth: true
@@ -1284,7 +1285,7 @@ Panel {
                   textFormat: Text.PlainText
                   wrapMode: Text.WrapAnywhere
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.warningColor
                   Layout.fillWidth: true
                 }
@@ -1297,7 +1298,7 @@ Panel {
         Rectangle {
           visible: root.importJob !== null && String(root.importJob.state || "idle") !== "idle"
           Layout.fillWidth: true
-          implicitHeight: importJobCol.implicitHeight + Style.space(14)
+          implicitHeight: importJobCol.implicitHeight + 2 * Style.spacing.xl
           radius: Style.cornerRadius
           color: Style.hoverFill
           border.width: Math.max(1, Style.normalBorderWidth)
@@ -1313,13 +1314,13 @@ Panel {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.spacing.md
-            anchors.rightMargin: Style.spacing.md
-            spacing: Style.spacing.xs
+            anchors.leftMargin: Style.spacing.rowPaddingX
+            anchors.rightMargin: Style.spacing.rowPaddingX
+            spacing: Style.spacing.md
 
             RowLayout {
               Layout.fillWidth: true
-              spacing: Style.spacing.sm
+              spacing: Style.spacing.lg
 
               Text {
                 readonly property string hdrText: {
@@ -1339,7 +1340,7 @@ Panel {
                 text: hdrText
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.bodySmall
+                font.pixelSize: Style.font.subtitle
                 font.bold: true
                 color: {
                   var st = root.importJob ? String(root.importJob.state || "") : ""
@@ -1354,7 +1355,7 @@ Panel {
               Rectangle {
                 visible: root.importActive
                 implicitWidth: cancelImpTxt.implicitWidth + Style.space(12)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: cancelImpMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1366,7 +1367,7 @@ Panel {
                   text: i18n.t("importer.cancelJob")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   font.bold: true
                   color: root.urgentColor
                 }
@@ -1384,7 +1385,7 @@ Panel {
               Rectangle {
                 visible: root.importJob !== null && Array.isArray(root.importJob.logLines) && root.importJob.logLines.length > 0
                 implicitWidth: copyImpTxt.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: copyImpMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1396,7 +1397,7 @@ Panel {
                   text: i18n.t("importer.copyLog")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.foreground
                 }
                 MouseArea {
@@ -1413,7 +1414,7 @@ Panel {
               Rectangle {
                 visible: root.importJob !== null && Array.isArray(root.importJob.logLines) && root.importJob.logLines.length > 0
                 implicitWidth: clearImpTxt.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: clearImpMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1425,7 +1426,7 @@ Panel {
                   text: i18n.t("importer.clearLog")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.foreground
                 }
                 MouseArea {
@@ -1442,7 +1443,7 @@ Panel {
               Rectangle {
                 visible: !root.importActive
                 implicitWidth: dismissImpTxt.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: dismissImpMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1454,7 +1455,7 @@ Panel {
                   text: i18n.t("importer.dismiss")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.foreground
                 }
                 MouseArea {
@@ -1475,7 +1476,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.secondaryColor
               Layout.fillWidth: true
             }
@@ -1488,7 +1489,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: (root.importJob && root.importJob.state === "failed") ? root.urgentColor : root.secondaryColor
               Layout.fillWidth: true
             }
@@ -1521,7 +1522,7 @@ Panel {
                   textFormat: Text.PlainText
                   wrapMode: Text.WrapAnywhere
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.secondaryColor
                 }
               }
@@ -1530,13 +1531,13 @@ Panel {
             ColumnLayout {
               visible: root.importJob !== null && Array.isArray(root.importJob.partialArtifacts) && root.importJob.partialArtifacts.length > 0
               Layout.fillWidth: true
-              spacing: Style.spacing.xxs
+              spacing: Style.spacing.xs
 
               Text {
                 text: i18n.t("wizard.partialArtifactsHeader")
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: true
                 color: root.warningColor
                 Layout.fillWidth: true
@@ -1550,7 +1551,7 @@ Panel {
                   textFormat: Text.PlainText
                   wrapMode: Text.WrapAnywhere
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.warningColor
                   Layout.fillWidth: true
                 }
@@ -1567,7 +1568,7 @@ Panel {
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
           font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.body
           color: root.statusNoticeKind === "error"
             ? root.urgentColor
             : (root.statusNoticeKind === "warning" ? root.warningColor : root.accentColor)
@@ -1577,7 +1578,7 @@ Panel {
         Rectangle {
           visible: root.bannerMessage !== ""
           Layout.fillWidth: true
-          implicitHeight: bannerText.implicitHeight + Style.space(12)
+          implicitHeight: bannerText.implicitHeight + 2 * Style.spacing.xl
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -1588,12 +1589,12 @@ Panel {
           Text {
             id: bannerText
             anchors.fill: parent
-            anchors.margins: Style.spacing.md
+            anchors.margins: Style.spacing.xl
             text: root.bannerMessage
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             color: (root.connectionState === "ro" || root.inventoryStale)
               ? root.warningColor
               : root.urgentColor
@@ -1604,7 +1605,7 @@ Panel {
         Rectangle {
           visible: root.pendingConfirm !== null
           Layout.fillWidth: true
-          implicitHeight: confirmCol.implicitHeight + Style.space(16)
+          implicitHeight: confirmCol.implicitHeight + 2 * Style.spacing.xl
           radius: Style.cornerRadius
           color: Style.hoverFill
           border.width: Math.max(1, Style.normalBorderWidth)
@@ -1617,16 +1618,16 @@ Panel {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.spacing.lg
-            anchors.rightMargin: Style.spacing.lg
-            spacing: Style.spacing.sm
+            anchors.leftMargin: Style.spacing.rowPaddingX
+            anchors.rightMargin: Style.spacing.rowPaddingX
+            spacing: Style.spacing.lg
 
             Text {
               text: root.confirmTitle()
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.body
+              font.pixelSize: Style.font.title
               font.bold: true
               color: (root.pendingConfirm && (root.pendingConfirm.action === "undefine" || root.pendingConfirm.action === "snapshot_revert" || root.pendingConfirm.action === "disk_relink" || root.pendingConfirm.action === "net_change" || root.pendingConfirm.action === "clone_vm") && root.confirmCanCommit)
                 ? root.warningColor
@@ -1639,7 +1640,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: Style.font.body
               color: root.foreground
               Layout.fillWidth: true
             }
@@ -1649,7 +1650,7 @@ Panel {
               text: i18n.t("confirm.loadingPlan")
               textFormat: Text.PlainText
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.accentColor
               Layout.fillWidth: true
             }
@@ -1660,7 +1661,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.urgentColor
               Layout.fillWidth: true
             }
@@ -1683,12 +1684,12 @@ Panel {
               ColumnLayout {
                 id: confirmPlanBody
                 width: confirmPlanFlick.width - (confirmPlanFlick.contentHeight > confirmPlanFlick.height ? Style.space(6) : 0)
-                spacing: Style.spacing.xxs
+                spacing: Style.spacing.sm
 
                 ColumnLayout {
                   visible: root.confirmRequiresPlan && !root.planLoading && root.undefinePlan !== null
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xxs
+                  spacing: Style.spacing.sm
 
                   Text {
                     visible: root.undefinePlan && root.undefinePlan.nvramAction && root.undefinePlan.nvramAction !== "none"
@@ -1698,7 +1699,7 @@ Panel {
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: root.secondaryColor
                     Layout.fillWidth: true
                   }
@@ -1708,7 +1709,7 @@ Panel {
                     text: i18n.t("confirm.targetsPreserve")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.secondaryColor
                   }
@@ -1723,7 +1724,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.WrapAnywhere
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.secondaryColor
                       Layout.fillWidth: true
                     }
@@ -1734,7 +1735,7 @@ Panel {
                     text: i18n.t("confirm.blockedHeader")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.urgentColor
                   }
@@ -1749,7 +1750,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.Wrap
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.urgentColor
                       Layout.fillWidth: true
                     }
@@ -1759,7 +1760,7 @@ Panel {
                 ColumnLayout {
                   visible: root.confirmRequiresRelinkPlan && !root.relinkPlanLoading && root.relinkPlanMatchesPending
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xxs
+                  spacing: Style.spacing.sm
 
                   Text {
                     text: (root.relinkPlan && root.relinkPlan.originalExists === false)
@@ -1767,7 +1768,7 @@ Panel {
                       : i18n.t("confirm.relinkOriginal")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: (root.relinkPlan && root.relinkPlan.originalExists === false)
                       ? root.warningColor
@@ -1779,7 +1780,7 @@ Panel {
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAnywhere
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: root.secondaryColor
                     Layout.fillWidth: true
                   }
@@ -1788,7 +1789,7 @@ Panel {
                     text: i18n.t("confirm.relinkReplacement")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.foreground
                   }
@@ -1798,7 +1799,7 @@ Panel {
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAnywhere
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: root.accentColor
                     Layout.fillWidth: true
                   }
@@ -1813,7 +1814,7 @@ Panel {
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: root.secondaryColor
                     Layout.fillWidth: true
                   }
@@ -1823,7 +1824,7 @@ Panel {
                     text: i18n.t("confirm.relinkBacking")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.warningColor
                   }
@@ -1838,7 +1839,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.WrapAnywhere
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.warningColor
                       Layout.fillWidth: true
                     }
@@ -1849,7 +1850,7 @@ Panel {
                     text: i18n.t("confirm.relinkWarnings")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.warningColor
                   }
@@ -1864,7 +1865,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.Wrap
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.warningColor
                       Layout.fillWidth: true
                     }
@@ -1875,7 +1876,7 @@ Panel {
                     text: i18n.t("confirm.blockedHeader")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.urgentColor
                   }
@@ -1890,7 +1891,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.Wrap
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.urgentColor
                       Layout.fillWidth: true
                     }
@@ -1900,7 +1901,7 @@ Panel {
                 ColumnLayout {
                   visible: root.confirmRequiresClonePlan && !root.clonePlanLoading && root.clonePlanMatchesPending
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xxs
+                  spacing: Style.spacing.sm
 
                   Text {
                     visible: root.clonePlan && root.clonePlan.spaceSummary
@@ -1912,7 +1913,7 @@ Panel {
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: root.secondaryColor
                     Layout.fillWidth: true
                   }
@@ -1922,7 +1923,7 @@ Panel {
                     text: i18n.t("confirm.cloneDisksHeader")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.foreground
                   }
@@ -1937,7 +1938,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.WrapAnywhere
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: modelData.action === "clone" ? root.accentColor : root.secondaryColor
                       Layout.fillWidth: true
                     }
@@ -1951,7 +1952,7 @@ Panel {
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAnywhere
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: root.secondaryColor
                     Layout.fillWidth: true
                   }
@@ -1961,7 +1962,7 @@ Panel {
                     text: i18n.t("confirm.relinkWarnings")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.warningColor
                   }
@@ -1974,7 +1975,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.Wrap
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.warningColor
                       Layout.fillWidth: true
                     }
@@ -1985,7 +1986,7 @@ Panel {
                     text: i18n.t("confirm.blockedHeader")
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.urgentColor
                   }
@@ -1998,7 +1999,7 @@ Panel {
                       textFormat: Text.PlainText
                       wrapMode: Text.Wrap
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.urgentColor
                       Layout.fillWidth: true
                     }
@@ -2009,7 +2010,7 @@ Panel {
                 ColumnLayout {
                   visible: root.confirmRequiresNetStopPlan && !root.networkStopPlanLoading && root.netStopPlanMatchesPending
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xxs
+                  spacing: Style.spacing.sm
 
                   Text {
                     visible: root.networkStopPlan && root.networkStopPlan.transientWarning === true
@@ -2017,7 +2018,7 @@ Panel {
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.warningColor
                     Layout.fillWidth: true
@@ -2032,7 +2033,7 @@ Panel {
                     )
                     textFormat: Text.PlainText
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: root.urgentColor
                     Layout.fillWidth: true
@@ -2047,7 +2048,7 @@ Panel {
                       text: "• " + String(modelData.name || modelData.uuid || "")
                       textFormat: Text.PlainText
                       font.family: root.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: root.foreground
                       elide: Text.ElideRight
                       Layout.fillWidth: true
@@ -2075,7 +2076,7 @@ Panel {
               text: i18n.t("confirm.loadingRelinkPlan")
               textFormat: Text.PlainText
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.accentColor
               Layout.fillWidth: true
             }
@@ -2086,7 +2087,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.urgentColor
               Layout.fillWidth: true
             }
@@ -2097,7 +2098,7 @@ Panel {
               text: i18n.t("confirm.loadingClonePlan")
               textFormat: Text.PlainText
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.accentColor
               Layout.fillWidth: true
             }
@@ -2108,7 +2109,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.urgentColor
               Layout.fillWidth: true
             }
@@ -2119,7 +2120,7 @@ Panel {
               text: i18n.t("confirm.netStopInspecting")
               textFormat: Text.PlainText
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.accentColor
               Layout.fillWidth: true
             }
@@ -2130,20 +2131,20 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: root.urgentColor
               Layout.fillWidth: true
             }
 
             RowLayout {
               Layout.fillWidth: true
-              spacing: Style.spacing.md
+              spacing: Style.spacing.lg
 
               Item { Layout.fillWidth: true }
 
               Rectangle {
                 implicitWidth: cancelTxt.implicitWidth + Style.space(18)
-                implicitHeight: Style.space(26)
+                implicitHeight: Style.space(32)
                 radius: Style.cornerRadius
                 color: cancelMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -2155,7 +2156,7 @@ Panel {
                   text: i18n.t("action.cancel")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall
+                  font.pixelSize: Style.font.body
                   color: root.foreground
                 }
 
@@ -2170,7 +2171,7 @@ Panel {
 
               Rectangle {
                 implicitWidth: confirmTxt.implicitWidth + Style.space(18)
-                implicitHeight: Style.space(26)
+                implicitHeight: Style.space(32)
                 radius: Style.cornerRadius
                 opacity: root.confirmCanCommit ? 1.0 : 0.4
                 color: (confirmMouse.containsMouse && root.confirmCanCommit) ? Style.selectedFill : Style.normalFill
@@ -2185,7 +2186,7 @@ Panel {
                   text: i18n.t("action.confirm")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall
+                  font.pixelSize: Style.font.subtitle
                   font.bold: true
                   color: (root.pendingConfirm && (root.pendingConfirm.action === "undefine" || root.pendingConfirm.action === "snapshot_revert" || root.pendingConfirm.action === "disk_relink" || root.pendingConfirm.action === "net_change" || root.pendingConfirm.action === "clone_vm") && root.confirmCanCommit)
                     ? root.warningColor
@@ -2209,7 +2210,7 @@ Panel {
         Rectangle {
           id: newVmTriggerBtn
           Layout.fillWidth: true
-          implicitHeight: Style.space(30)
+          implicitHeight: Style.space(36)
           radius: Style.cornerRadius
           color: root.wizardOpen
             ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
@@ -2222,7 +2223,7 @@ Panel {
             text: i18n.t("wizard.openBtn")
             textFormat: Text.PlainText
             font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.subtitle
             font.weight: Font.DemiBold
             color: root.wizardOpen ? root.accentColor : root.foreground
           }
@@ -2321,7 +2322,7 @@ Panel {
         Rectangle {
           id: importTriggerBtn
           Layout.fillWidth: true
-          implicitHeight: Style.space(30)
+          implicitHeight: Style.space(36)
           radius: Style.cornerRadius
           color: root.importerOpen
             ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16)
@@ -2334,7 +2335,7 @@ Panel {
             text: i18n.t("importer.openBtn")
             textFormat: Text.PlainText
             font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.subtitle
             font.weight: Font.DemiBold
             color: root.importerOpen ? root.accentColor : root.foreground
           }
@@ -2404,7 +2405,7 @@ Panel {
         // ---- Virtual Machines List (height-capped, scrollable, preserves scroll & expand state)
         ColumnLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.sm
+          spacing: Style.spacing.lg
 
           Text {
             text: !root.hasInventory
@@ -2412,7 +2413,7 @@ Panel {
               : i18n.t("section.vms").arg(root.filteredDomains.length)
             textFormat: Text.PlainText
             font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.subtitle
             font.bold: true
             color: root.foreground
           }
@@ -2420,7 +2421,7 @@ Panel {
           Rectangle {
             visible: !root.hasInventory || root.filteredDomains.length === 0
             Layout.fillWidth: true
-            implicitHeight: Style.space(48)
+            implicitHeight: Style.space(56)
             radius: Style.cornerRadius
             color: Style.normalFill
             border.width: Style.normalBorderWidth
@@ -2438,7 +2439,7 @@ Panel {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: root.fontFamily
-              font.pixelSize: Style.font.bodySmall
+              font.pixelSize: Style.font.body
               color: root.secondaryColor
             }
           }
@@ -2447,15 +2448,22 @@ Panel {
             visible: root.hasInventory && root.filteredDomains.length > 0
             Layout.fillWidth: true
             readonly property int maxListHeight: Math.max(Style.space(180), Math.min(Style.space(420), Math.round((Screen.height || 900) * 0.45)))
-            Layout.preferredHeight: Math.min(vmList.contentHeight, maxListHeight)
+            Layout.preferredHeight: {
+              // Fit whole cards while rows are uniform. Drawers can use the full viewport.
+              if (vmList.contentHeight <= maxListHeight || root.expandedUuid || root.openOverflowUuid || !vmList.currentItem)
+                return Math.min(vmList.contentHeight, maxListHeight)
+              const stride = vmList.currentItem.implicitHeight + vmList.spacing
+              const rows = Math.floor((maxListHeight + vmList.spacing) / stride)
+              return rows > 0 ? rows * stride - vmList.spacing : maxListHeight
+            }
 
             ListView {
               id: vmList
               anchors.fill: parent
-              anchors.rightMargin: scrollTrack.visible ? Style.space(8) : 0
+              anchors.rightMargin: scrollTrack.visible ? Style.spacing.xxl : 0
               opacity: root.inventoryStale ? 0.72 : 1.0
               clip: true
-              spacing: Style.spacing.sm
+              spacing: Style.spacing.xl
               boundsBehavior: Flickable.StopAtBounds
               model: root.filteredDomains
 
@@ -2697,7 +2705,7 @@ Panel {
         // ---- Collapsible Environment & Connection Diagnostic Card
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: envCol.implicitHeight + Style.space(12)
+          implicitHeight: envCol.implicitHeight + 2 * Style.spacing.xl
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -2708,24 +2716,24 @@ Panel {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.spacing.lg
-            anchors.rightMargin: Style.spacing.lg
-            spacing: Style.spacing.xs
+            anchors.leftMargin: Style.spacing.rowPaddingX
+            anchors.rightMargin: Style.spacing.rowPaddingX
+            spacing: Style.spacing.lg
 
             Item {
               Layout.fillWidth: true
-              implicitHeight: envHeaderRow.implicitHeight
+              implicitHeight: Math.max(Style.space(24), envHeaderRow.implicitHeight)
 
               RowLayout {
                 id: envHeaderRow
                 anchors.fill: parent
-                spacing: Style.spacing.md
+                spacing: Style.spacing.lg
 
                 Text {
                   text: root.envExpanded ? "▾" : "▸"
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall
+                  font.pixelSize: Style.font.body
                   color: root.secondaryColor
                 }
 
@@ -2733,7 +2741,7 @@ Panel {
                   text: i18n.t("section.environment")
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall
+                  font.pixelSize: Style.font.subtitle
                   font.bold: true
                   color: root.foreground
                   Layout.fillWidth: true
@@ -2744,7 +2752,7 @@ Panel {
                   text: i18n.t("env.toolsReady").arg(root.toolsReadyCount).arg(root.toolsTotalCount)
                   textFormat: Text.PlainText
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: root.secondaryColor
                 }
               }
@@ -2759,13 +2767,13 @@ Panel {
             ColumnLayout {
               visible: root.envExpanded
               Layout.fillWidth: true
-              spacing: Style.spacing.xxs
+              spacing: Style.spacing.sm
 
               Text {
                 text: i18n.t("env.uri").arg(root.connectionUri)
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: root.secondaryColor
                 elide: Text.ElideMiddle
                 Layout.fillWidth: true
@@ -2776,7 +2784,7 @@ Panel {
                 text: i18n.t("env.version").arg(root.libvirtVersion)
                 textFormat: Text.PlainText
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: root.secondaryColor
               }
 
@@ -2786,7 +2794,7 @@ Panel {
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: root.warningColor
                 Layout.fillWidth: true
               }

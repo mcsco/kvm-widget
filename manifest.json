@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "net.cloudadrift.kvm-widget",
   "name": "KVM Manager",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "cloudadrift",
   "license": "GPL-3.0",
   "description": "Manage local KVM/QEMU virtual machines from the Omarchy bar.",

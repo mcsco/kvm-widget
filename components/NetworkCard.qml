@@ -36,7 +36,7 @@ Rectangle {
   readonly property int runningVms: hasNetwork ? Number(network.runningDomainCount || 0) : 0
 
   Layout.fillWidth: true
-  implicitHeight: contentCol.implicitHeight + Style.space(14)
+  implicitHeight: contentCol.implicitHeight + 2 * Style.spacing.xl
   radius: Style.cornerRadius
   color: Style.normalFill
   border.width: Style.normalBorderWidth
@@ -47,19 +47,19 @@ Rectangle {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    anchors.leftMargin: Style.spacing.lg
-    anchors.rightMargin: Style.spacing.lg
-    spacing: Style.spacing.xs
+    anchors.leftMargin: Style.spacing.rowPaddingX
+    anchors.rightMargin: Style.spacing.rowPaddingX
+    spacing: Style.spacing.lg
 
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.sm
+      spacing: Style.spacing.lg
 
       Text {
         text: "\uf0e8"
         textFormat: Text.PlainText
         font.family: card.fontFamily
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Style.font.subtitle
         color: card.isActive ? card.accentColor : card.secondaryColor
       }
 
@@ -73,7 +73,7 @@ Rectangle {
         }
         textFormat: Text.PlainText
         font.family: card.fontFamily
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Style.font.subtitle
         font.bold: true
         color: card.hasNetwork ? card.foreground : card.secondaryColor
         elide: Text.ElideRight
@@ -84,7 +84,7 @@ Rectangle {
     RowLayout {
       visible: card.hasNetwork
       Layout.fillWidth: true
-      spacing: Style.spacing.sm
+      spacing: Style.spacing.lg
 
       Text {
         text: {
@@ -97,7 +97,7 @@ Rectangle {
         }
         textFormat: Text.PlainText
         font.family: card.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.body
         color: card.secondaryColor
         elide: Text.ElideRight
         Layout.fillWidth: true
@@ -106,8 +106,8 @@ Rectangle {
       Rectangle {
         visible: card.netUuid !== ""
         readonly property bool enabledBtn: card.mutationsAllowed && !card.actionBusy
-        implicitWidth: toggleNetTxt.implicitWidth + Style.space(14)
-        implicitHeight: Style.space(22)
+        implicitWidth: toggleNetTxt.implicitWidth + 2 * Style.spacing.controlPaddingX
+        implicitHeight: Style.spacing.controlHeight
         radius: Style.cornerRadius
         color: toggleNetMouse.containsMouse && enabledBtn ? Style.hoverFill : "transparent"
         border.width: Style.normalBorderWidth
@@ -120,7 +120,7 @@ Rectangle {
           text: card.isActive ? card.tr("hostNet.stop") : card.tr("hostNet.start")
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.body
           font.bold: true
           color: card.isActive ? card.urgentColor : card.accentColor
         }
@@ -140,8 +140,8 @@ Rectangle {
 
       Rectangle {
         visible: card.netUuid !== ""
-        implicitWidth: Style.space(22)
-        implicitHeight: Style.space(22)
+        implicitWidth: Style.spacing.controlHeight
+        implicitHeight: Style.spacing.controlHeight
         radius: Style.cornerRadius
         color: autoMouse.containsMouse && card.canToggleAuto ? Style.hoverFill : (card.isAutostart ? Style.selectedFill : "transparent")
         border.width: Style.normalBorderWidth
@@ -153,7 +153,7 @@ Rectangle {
           text: card.isAutostart ? "\uf00c" : "—"
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.body
           color: card.isAutostart ? card.accentColor : card.secondaryColor
         }
 

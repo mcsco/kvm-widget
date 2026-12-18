@@ -117,7 +117,7 @@ Rectangle {
     return parts.join(" · ")
   }
 
-  implicitHeight: cardColumn.implicitHeight + Style.space(16)
+  implicitHeight: cardColumn.implicitHeight + 2 * Style.spacing.xxl
   radius: Style.cornerRadius
   color: Style.normalFill
   border.width: Style.normalBorderWidth
@@ -130,33 +130,33 @@ Rectangle {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    anchors.leftMargin: Style.spacing.lg
-    anchors.rightMargin: Style.spacing.lg
-    spacing: Style.spacing.sm
+    anchors.leftMargin: Style.spacing.rowPaddingX
+    anchors.rightMargin: Style.spacing.rowPaddingX
+    spacing: Style.spacing.lg
 
     // ---- Title + State summary + Expand chevron
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.md
+      spacing: Style.spacing.lg
 
       Text {
         text: card.domState === "running" ? "●" : (card.isPausedLike ? "◐" : (card.domState === "crashed" ? "!" : "○"))
         textFormat: Text.PlainText
         font.family: card.fontFamily
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Style.font.body
         font.bold: true
         color: card.stateColor
       }
 
       ColumnLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xxs
+        spacing: Style.spacing.xs
 
         Text {
           text: card.domName
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.body
+          font.pixelSize: Style.font.title
           font.bold: true
           color: card.foreground
           elide: Text.ElideRight
@@ -167,7 +167,7 @@ Rectangle {
           text: card.subtitleLine
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.body
           color: card.isShutdownStalled
             ? card.warningColor
             : ((card.isPending || card.isAwaitingReconcile) ? card.accentColor : card.secondaryColor)
@@ -178,8 +178,8 @@ Rectangle {
 
       // Details expand/collapse toggle
       Rectangle {
-        implicitWidth: Style.space(24)
-        implicitHeight: Style.space(24)
+        implicitWidth: Style.space(32)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         color: expandMouse.containsMouse ? Style.hoverFill : "transparent"
 
@@ -188,7 +188,7 @@ Rectangle {
           text: card.expanded ? "▾" : "›"
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.body
+          font.pixelSize: Style.font.title
           color: card.expanded ? card.accentColor : card.secondaryColor
         }
 
@@ -210,13 +210,13 @@ Rectangle {
     // ---- State-Aware Action Controls
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.sm
+      spacing: Style.spacing.lg
 
       // Stopped -> Start
       Rectangle {
         visible: card.isStoppedLike
-        implicitWidth: startRow.implicitWidth + Style.space(16)
-        implicitHeight: Style.space(24)
+        implicitWidth: startRow.implicitWidth + 2 * Style.spacing.controlPaddingX
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: card.canMutate ? 1.0 : 0.45
         color: (startMouse.containsMouse && card.canMutate) ? Style.hoverFill : Style.normalFill
@@ -226,20 +226,20 @@ Rectangle {
         RowLayout {
           id: startRow
           anchors.centerIn: parent
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: "\uf04b"
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.body
             color: card.accentColor
           }
           Text {
             text: strings.t("action.start")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             font.bold: true
             color: card.foreground
           }
@@ -258,8 +258,8 @@ Rectangle {
       // Stalled shutdown -> explicit confirmed Force off shortcut
       Rectangle {
         visible: card.isRunningLike && card.isShutdownStalled
-        implicitWidth: stalledForceRow.implicitWidth + Style.space(14)
-        implicitHeight: Style.space(24)
+        implicitWidth: stalledForceRow.implicitWidth + 2 * Style.spacing.controlPaddingX
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: card.canForceOff ? 1.0 : 0.45
         color: (stalledForceMouse.containsMouse && card.canForceOff) ? Style.hoverFill : Style.normalFill
@@ -269,20 +269,20 @@ Rectangle {
         RowLayout {
           id: stalledForceRow
           anchors.centerIn: parent
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: "\uf011"
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.body
             color: card.urgentColor
           }
           Text {
             text: strings.t("action.forceOff")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             font.bold: true
             color: card.urgentColor
           }
@@ -301,8 +301,8 @@ Rectangle {
       // Running -> Shutdown (explicit label + warning color)
       Rectangle {
         visible: card.isRunningLike && !card.isShutdownStalled
-        implicitWidth: shutRow.implicitWidth + Style.space(14)
-        implicitHeight: Style.space(24)
+        implicitWidth: shutRow.implicitWidth + 2 * Style.spacing.controlPaddingX
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: card.canMutate ? 1.0 : 0.45
         color: (shutMouse.containsMouse && card.canMutate) ? Style.hoverFill : Style.normalFill
@@ -312,20 +312,20 @@ Rectangle {
         RowLayout {
           id: shutRow
           anchors.centerIn: parent
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: "\uf011"
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.body
             color: card.warningColor
           }
           Text {
             text: strings.t("action.shutdown")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             font.bold: true
             color: card.warningColor
           }
@@ -344,8 +344,8 @@ Rectangle {
       // Running -> Reboot
       Rectangle {
         visible: card.domState === "running" || card.domState === "blocked"
-        implicitWidth: Style.space(28)
-        implicitHeight: Style.space(24)
+        implicitWidth: Style.space(32)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: card.canMutate ? 1.0 : 0.45
         color: (rebootMouse.containsMouse && card.canMutate) ? Style.hoverFill : Style.normalFill
@@ -357,7 +357,7 @@ Rectangle {
           text: "\uf021"
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.body
           color: card.foreground
         }
 
@@ -379,8 +379,8 @@ Rectangle {
       // Running -> Pause (suspend)
       Rectangle {
         visible: card.domState === "running" || card.domState === "blocked"
-        implicitWidth: Style.space(28)
-        implicitHeight: Style.space(24)
+        implicitWidth: Style.space(32)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: card.canMutate ? 1.0 : 0.45
         color: (pauseMouse.containsMouse && card.canMutate) ? Style.hoverFill : Style.normalFill
@@ -392,7 +392,7 @@ Rectangle {
           text: "\uf04c"
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.body
           color: card.foreground
         }
 
@@ -414,8 +414,8 @@ Rectangle {
       // Paused / Suspended -> Resume
       Rectangle {
         visible: card.isPausedLike
-        implicitWidth: resumeRow.implicitWidth + Style.space(16)
-        implicitHeight: Style.space(24)
+        implicitWidth: resumeRow.implicitWidth + 2 * Style.spacing.controlPaddingX
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: card.canMutate ? 1.0 : 0.45
         color: (resumeMouse.containsMouse && card.canMutate) ? Style.hoverFill : Style.normalFill
@@ -425,20 +425,20 @@ Rectangle {
         RowLayout {
           id: resumeRow
           anchors.centerIn: parent
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: "\uf04b"
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.body
             color: card.accentColor
           }
           Text {
             text: strings.t("action.resume")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             font.bold: true
             color: card.foreground
           }
@@ -457,8 +457,8 @@ Rectangle {
       // Active with graphics -> Console
       Rectangle {
         visible: (card.isRunningLike || card.isPausedLike) && card.hasGraphics
-        implicitWidth: consoleRow.implicitWidth + Style.space(12)
-        implicitHeight: Style.space(24)
+        implicitWidth: consoleRow.implicitWidth + 2 * Style.spacing.controlPaddingX
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: card.canConsole ? 1.0 : 0.45
         color: (consoleMouse.containsMouse && card.canConsole) ? Style.hoverFill : Style.normalFill
@@ -468,20 +468,20 @@ Rectangle {
         RowLayout {
           id: consoleRow
           anchors.centerIn: parent
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: "\uf108"
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             color: card.foreground
           }
           Text {
             text: strings.t("action.console")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.body
             color: card.foreground
           }
         }
@@ -507,8 +507,8 @@ Rectangle {
       Rectangle {
         visible: card.hasOverflowActions
         readonly property bool overflowEnabled: (card.isRunningLike || card.isPausedLike) ? card.canForceOff : card.canMutate
-        implicitWidth: Style.space(26)
-        implicitHeight: Style.space(24)
+        implicitWidth: Style.space(32)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: overflowEnabled ? 1.0 : 0.45
         color: card.overflowOpen ? Style.selectedFill : ((moreMouse.containsMouse && overflowEnabled) ? Style.hoverFill : "transparent")
@@ -520,7 +520,7 @@ Rectangle {
           text: "\uf142"
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.body
           color: card.foreground
         }
 
@@ -545,7 +545,7 @@ Rectangle {
       readonly property bool menuEnabled: (card.isRunningLike || card.isPausedLike) ? card.canForceOff : card.canMutate
       visible: card.overflowOpen && menuEnabled && card.hasOverflowActions
       Layout.fillWidth: true
-      implicitHeight: overflowCol.implicitHeight + Style.space(8)
+      implicitHeight: overflowCol.implicitHeight + 2 * Style.spacing.md
       radius: Style.cornerRadius
       color: Style.hoverFill
       border.width: Style.normalBorderWidth
@@ -558,13 +558,13 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: Style.spacing.sm
         anchors.rightMargin: Style.spacing.sm
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         // Active domain -> Force off (destroy)
         Rectangle {
           visible: card.isRunningLike || card.isPausedLike
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           color: forceMouse.containsMouse ? Style.selectedFill : "transparent"
 
@@ -575,7 +575,7 @@ Rectangle {
             text: strings.t("action.forceOff")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             color: card.urgentColor
           }
 
@@ -592,7 +592,7 @@ Rectangle {
         Rectangle {
           visible: card.isStoppedLike && card.isPersistent
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           color: undefMouse.containsMouse ? Style.selectedFill : "transparent"
 
@@ -603,7 +603,7 @@ Rectangle {
             text: strings.t("action.undefine")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.body
             color: card.warningColor
           }
 
@@ -623,7 +623,7 @@ Rectangle {
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.body
           color: card.secondaryColor
           Layout.fillWidth: true
           Layout.leftMargin: Style.spacing.md
@@ -638,7 +638,7 @@ Rectangle {
       text: card.footerMeta
       textFormat: Text.PlainText
       font.family: card.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: card.secondaryColor
       elide: Text.ElideRight
       Layout.fillWidth: true

@@ -561,8 +561,8 @@ class HostStorageTests(unittest.TestCase):
 pragma Singleton
 import QtQuick
 QtObject {
-  readonly property var font: ({ family: "sans-serif", caption: 11, bodySmall: 12, body: 13, title: 15 })
-  readonly property var spacing: ({ xxs: 2, xs: 4, sm: 6, md: 8, lg: 12 })
+  readonly property var font: ({ family: "sans-serif", caption: 11, bodySmall: 12, body: 13, subtitle: 14, title: 15 })
+  readonly property var spacing: ({ xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 14, xxl: 16, rowPaddingX: 12, controlPaddingX: 10, controlHeight: 28 })
   readonly property int cornerRadius: 4
   readonly property int normalBorderWidth: 1
   readonly property color normalFill: "#222222"
@@ -910,8 +910,8 @@ Item {{
 pragma Singleton
 import QtQuick
 QtObject {
-  readonly property var font: ({ family: "sans-serif", caption: 11, bodySmall: 12, body: 13, title: 15, iconLarge: 18 })
-  readonly property var spacing: ({ xxs: 2, xs: 4, sm: 6, md: 8, lg: 12 })
+  readonly property var font: ({ family: "sans-serif", caption: 11, bodySmall: 12, body: 13, subtitle: 14, title: 15, iconLarge: 18, heading: 17, display: 26 })
+  readonly property var spacing: ({ xxs: 2, xs: 4, sm: 6, md: 8, lg: 12, xl: 14, xxl: 16, rowPaddingX: 12, controlPaddingX: 10, controlHeight: 28 })
   readonly property int cornerRadius: 4
   readonly property int normalBorderWidth: 1
   readonly property int selectedBorderWidth: 1
@@ -976,6 +976,7 @@ Item {
   property bool yielding: false
   property bool centerOnBar: false
   property var focusTarget: null
+  property int padding: 0
   property real contentWidth: 400
   property real contentHeight: 730
   property real maxPanelHeight: 730
@@ -983,12 +984,13 @@ Item {
   readonly property var loadedContent: loader.item
   readonly property real loadedContentHeight: loader.item ? loader.item.implicitHeight : 0
   function fittedContentWidth(w) { return w }
-  function fittedContentHeight(h) { return Math.min(h, maxPanelHeight) }
+  function fittedContentHeight(h) { return Math.min(h + 2 * padding, maxPanelHeight) }
   width: contentWidth
   height: contentHeight
   Loader {
     id: loader
     anchors.fill: parent
+    anchors.margins: kp.padding
     sourceComponent: kp.content
   }
 }
@@ -1152,7 +1154,7 @@ Item {{
       hostStub.domains = allDatasets[String(c.count)]
       hostStub.totalCount = c.count
       var scroll = kc.panelScroll
-      if (scroll.height > c.h + 1) {{
+      if (scroll.height + 2 * kp.padding > c.h + 1) {{
         console.log("FAIL_HEIGHT cap=" + c.h + " actual=" + scroll.height)
         allPassed = false
       }}

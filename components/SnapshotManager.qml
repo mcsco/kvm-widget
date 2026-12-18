@@ -32,18 +32,18 @@ ColumnLayout {
   signal revertRequested(string uuid, string domainName, string snapName, string fingerprint)
   signal deleteRequested(string uuid, string domainName, string snapName, string fingerprint)
 
-  spacing: Style.spacing.xs
+  spacing: Style.spacing.md
 
   // ---- Header + Create button
   RowLayout {
     Layout.fillWidth: true
-    spacing: Style.spacing.sm
+    spacing: Style.spacing.lg
 
     Text {
       text: strings.t("details.snapshotsHeader").arg(snapRoot.snapshots.length)
       textFormat: Text.PlainText
       font.family: snapRoot.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       font.bold: true
       color: snapRoot.foreground
       Layout.fillWidth: true
@@ -51,7 +51,7 @@ ColumnLayout {
 
     Rectangle {
       implicitWidth: createBtnTxt.implicitWidth + Style.space(14)
-      implicitHeight: Style.space(22)
+      implicitHeight: Style.space(26)
       radius: Style.cornerRadius
       opacity: snapRoot.canCreate ? 1.0 : 0.45
       color: (createBtnMouse.containsMouse && snapRoot.canCreate) ? Style.hoverFill : Style.normalFill
@@ -64,7 +64,7 @@ ColumnLayout {
         text: snapRoot.creating ? strings.t("action.cancel") : strings.t("snapshot.create")
         textFormat: Text.PlainText
         font.family: snapRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: snapRoot.foreground
       }
 
@@ -97,7 +97,7 @@ ColumnLayout {
     textFormat: Text.PlainText
     wrapMode: Text.Wrap
     font.family: snapRoot.fontFamily
-    font.pixelSize: Style.font.caption
+    font.pixelSize: Style.font.bodySmall
     color: snapRoot.secondaryColor
     Layout.fillWidth: true
   }
@@ -119,11 +119,11 @@ ColumnLayout {
       anchors.verticalCenter: parent.verticalCenter
       anchors.leftMargin: Style.spacing.md
       anchors.rightMargin: Style.spacing.md
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Rectangle {
         Layout.fillWidth: true
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         color: Style.normalFill
         border.width: Style.normalBorderWidth
@@ -136,7 +136,7 @@ ColumnLayout {
           anchors.rightMargin: Style.spacing.md
           verticalAlignment: TextInput.AlignVCenter
           font.family: snapRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: snapRoot.foreground
           text: snapRoot.newName
           onTextChanged: snapRoot.newName = text
@@ -151,14 +151,14 @@ ColumnLayout {
           text: strings.t("snapshot.namePlaceholder")
           textFormat: Text.PlainText
           font.family: snapRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: snapRoot.secondaryColor
         }
       }
 
       Rectangle {
         Layout.fillWidth: true
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         color: Style.normalFill
         border.width: Style.normalBorderWidth
@@ -171,7 +171,7 @@ ColumnLayout {
           anchors.rightMargin: Style.spacing.md
           verticalAlignment: TextInput.AlignVCenter
           font.family: snapRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: snapRoot.foreground
           text: snapRoot.newDescription
           onTextChanged: snapRoot.newDescription = text
@@ -186,7 +186,7 @@ ColumnLayout {
           text: strings.t("snapshot.descPlaceholder")
           textFormat: Text.PlainText
           font.family: snapRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: snapRoot.secondaryColor
         }
       }
@@ -198,7 +198,7 @@ ColumnLayout {
         Rectangle {
           readonly property bool valid: snapRoot.newName.trim().length > 0 && snapRoot.canCreate
           implicitWidth: submitTxt.implicitWidth + Style.space(14)
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           opacity: valid ? 1.0 : 0.45
           color: (submitMouse.containsMouse && valid) ? Style.selectedFill : Style.normalFill
@@ -211,7 +211,7 @@ ColumnLayout {
             text: strings.t("snapshot.save")
             textFormat: Text.PlainText
             font.family: snapRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: snapRoot.foreground
           }
@@ -242,7 +242,7 @@ ColumnLayout {
     text: strings.t("snapshot.empty")
     textFormat: Text.PlainText
     font.family: snapRoot.fontFamily
-    font.pixelSize: Style.font.caption
+    font.pixelSize: Style.font.bodySmall
     color: snapRoot.secondaryColor
   }
 
@@ -270,17 +270,17 @@ ColumnLayout {
         anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: Style.spacing.md
         anchors.rightMargin: Style.spacing.md
-        spacing: Style.spacing.xxs
+        spacing: Style.spacing.sm
 
         RowLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.sm
+          spacing: Style.spacing.lg
 
           Text {
             text: String(snapItem.modelData.name || "") + (snapItem.modelData.isCurrent ? " *" : "")
             textFormat: Text.PlainText
             font.family: snapRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: snapItem.modelData.isCurrent ? snapRoot.accentColor : snapRoot.foreground
             elide: Text.ElideRight
@@ -290,7 +290,7 @@ ColumnLayout {
           // Revert button
           Rectangle {
             implicitWidth: revTxt.implicitWidth + Style.space(10)
-            implicitHeight: Style.space(20)
+            implicitHeight: Style.space(24)
             radius: Style.cornerRadius
             opacity: snapItem.canRev ? 1.0 : 0.4
             color: (revMouse.containsMouse && snapItem.canRev) ? Style.selectedFill : Style.normalFill
@@ -303,7 +303,7 @@ ColumnLayout {
               text: snapRoot.strings.t("snapshot.revert")
               textFormat: Text.PlainText
               font.family: snapRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: snapRoot.warningColor
             }
 
@@ -325,7 +325,7 @@ ColumnLayout {
           // Delete button
           Rectangle {
             implicitWidth: delTxt.implicitWidth + Style.space(10)
-            implicitHeight: Style.space(20)
+            implicitHeight: Style.space(24)
             radius: Style.cornerRadius
             opacity: snapItem.canDel ? 1.0 : 0.4
             color: (delMouse.containsMouse && snapItem.canDel) ? Style.selectedFill : Style.normalFill
@@ -338,7 +338,7 @@ ColumnLayout {
               text: snapRoot.strings.t("snapshot.delete")
               textFormat: Text.PlainText
               font.family: snapRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: snapRoot.urgentColor
             }
 
@@ -369,7 +369,7 @@ ColumnLayout {
           text: meta
           textFormat: Text.PlainText
           font.family: snapRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: snapRoot.secondaryColor
           elide: Text.ElideRight
           Layout.fillWidth: true

@@ -69,7 +69,7 @@ Rectangle {
   readonly property int netCount: Array.isArray(networks) ? networks.length : 0
 
   Layout.fillWidth: true
-  implicitHeight: col.implicitHeight + Style.space(12)
+  implicitHeight: col.implicitHeight + 2 * Style.spacing.xl
   radius: Style.cornerRadius
   color: Style.normalFill
   border.width: Style.normalBorderWidth
@@ -80,25 +80,25 @@ Rectangle {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    anchors.leftMargin: Style.spacing.lg
-    anchors.rightMargin: Style.spacing.lg
-    spacing: Style.spacing.sm
+    anchors.leftMargin: Style.spacing.rowPaddingX
+    anchors.rightMargin: Style.spacing.rowPaddingX
+    spacing: Style.spacing.lg
 
     // ---- Collapsible Header
     Item {
       Layout.fillWidth: true
-      implicitHeight: poolsNetsHeaderRow.implicitHeight
+      implicitHeight: Math.max(Style.space(24), poolsNetsHeaderRow.implicitHeight)
 
       RowLayout {
         id: poolsNetsHeaderRow
         anchors.fill: parent
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         Text {
           text: card.expanded ? "▾" : "▸"
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.subtitle
           color: card.secondaryColor
         }
 
@@ -106,7 +106,7 @@ Rectangle {
           text: card.tr("poolsNets.title")
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.subtitle
           font.bold: true
           color: card.foreground
           Layout.fillWidth: true
@@ -116,7 +116,7 @@ Rectangle {
           text: card.tr("poolsNets.summary").arg(card.poolCount).arg(card.netCount)
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: card.secondaryColor
         }
       }
@@ -146,13 +146,13 @@ Rectangle {
         // ==== Storage Pools Section
         ColumnLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: card.tr("poolsNets.poolsSection")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: card.accentColor
           }
@@ -162,7 +162,7 @@ Rectangle {
             text: card.tr("poolsNets.noPools")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: card.secondaryColor
           }
 
@@ -181,7 +181,7 @@ Rectangle {
               readonly property var volList: (volObj && Array.isArray(volObj.volumes)) ? volObj.volumes : []
 
               Layout.fillWidth: true
-              implicitHeight: poolItemCol.implicitHeight + Style.space(10)
+              implicitHeight: poolItemCol.implicitHeight + 2 * Style.spacing.lg
               radius: Style.cornerRadius
               color: Style.hoverFill
               border.width: Style.normalBorderWidth
@@ -192,18 +192,18 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: Style.spacing.sm
-                spacing: Style.spacing.xxs
+                anchors.margins: Style.spacing.lg
+                spacing: Style.spacing.sm
 
                 RowLayout {
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xs
+                  spacing: Style.spacing.md
 
                   Text {
                     text: pName + (pPref ? (" [" + card.tr("storage.preferredBadge") + "]") : "")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: pPref ? card.accentColor : card.foreground
                     elide: Text.ElideRight
@@ -214,7 +214,7 @@ Rectangle {
                     text: String(modelData.type || "") + " · " + String(modelData.state || "")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: pActive ? card.accentColor : card.secondaryColor
                   }
                 }
@@ -224,7 +224,7 @@ Rectangle {
                   text: String(modelData.targetPath || "")
                   textFormat: Text.PlainText
                   font.family: card.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: card.secondaryColor
                   elide: Text.ElideMiddle
                   Layout.fillWidth: true
@@ -237,19 +237,19 @@ Rectangle {
                     .arg(Number(modelData.volumeCount || 0))
                   textFormat: Text.PlainText
                   font.family: card.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: card.secondaryColor
                   Layout.fillWidth: true
                 }
 
                 Flow {
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xs
+                  spacing: Style.spacing.md
 
                   // Volumes toggle
                   Rectangle {
                     implicitWidth: volBtnTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: volsOpen ? Style.selectedFill : "transparent"
                     border.width: Style.normalBorderWidth
@@ -261,7 +261,7 @@ Rectangle {
                       text: (volsOpen ? "▾ " : "▸ ") + card.tr("poolsNets.volumesToggle").arg(Number(modelData.volumeCount || 0))
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: volsOpen ? card.accentColor : card.foreground
                     }
                     MouseArea {
@@ -282,7 +282,7 @@ Rectangle {
                   Rectangle {
                     visible: pActive
                     implicitWidth: refBtnTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: "transparent"
                     border.width: Style.normalBorderWidth
@@ -295,7 +295,7 @@ Rectangle {
                       text: card.tr("poolsNets.refresh")
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: card.foreground
                     }
                     MouseArea {
@@ -310,7 +310,7 @@ Rectangle {
                   Rectangle {
                     readonly property bool poolToggleEnabled: card.mutationsAllowed && !card.actionBusy && (pActive ? (modelData.canStop !== false) : true)
                     implicitWidth: pStTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: "transparent"
                     border.width: Style.normalBorderWidth
@@ -323,7 +323,7 @@ Rectangle {
                       text: pActive ? card.tr("hostNet.stop") : card.tr("hostNet.start")
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: pActive ? card.urgentColor : card.accentColor
                     }
                     MouseArea {
@@ -341,7 +341,7 @@ Rectangle {
                   Rectangle {
                     visible: modelData.persistent !== false
                     implicitWidth: pAutoTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: pAuto ? Style.selectedFill : "transparent"
                     border.width: Style.normalBorderWidth
@@ -354,7 +354,7 @@ Rectangle {
                       text: "Auto: " + card.tr(pAuto ? "hostNet.yes" : "hostNet.no")
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: pAuto ? card.accentColor : card.secondaryColor
                     }
                     MouseArea {
@@ -369,7 +369,7 @@ Rectangle {
                   Rectangle {
                     visible: !pPref
                     implicitWidth: setPrefTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: "transparent"
                     border.width: Style.normalBorderWidth
@@ -382,7 +382,7 @@ Rectangle {
                       text: card.tr("storage.setPreferred")
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: card.foreground
                     }
                     MouseArea {
@@ -398,14 +398,14 @@ Rectangle {
                 ColumnLayout {
                   visible: volsOpen
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xxs
+                  spacing: Style.spacing.sm
 
                   Text {
                     visible: !pActive
                     text: card.tr("poolsNets.inactivePool")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: card.secondaryColor
                   }
 
@@ -414,7 +414,7 @@ Rectangle {
                     text: card.tr("poolsNets.volumesLoading")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: card.secondaryColor
                   }
 
@@ -423,7 +423,7 @@ Rectangle {
                     text: card.tr("poolsNets.noVolumes")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: card.secondaryColor
                   }
 
@@ -432,13 +432,13 @@ Rectangle {
                     RowLayout {
                       required property var modelData
                       Layout.fillWidth: true
-                      spacing: Style.spacing.xs
+                      spacing: Style.spacing.md
 
                       Text {
                         text: "• " + String(modelData.name || "")
                         textFormat: Text.PlainText
                         font.family: card.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         color: card.foreground
                         elide: Text.ElideMiddle
                         Layout.fillWidth: true
@@ -450,7 +450,7 @@ Rectangle {
                           + "/" + card.formatBytes(modelData.capacityBytes)
                         textFormat: Text.PlainText
                         font.family: card.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         color: card.secondaryColor
                       }
                     }
@@ -464,13 +464,13 @@ Rectangle {
         // ==== Virtual Networks Section
         ColumnLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: card.tr("poolsNets.netsSection")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: card.accentColor
           }
@@ -480,7 +480,7 @@ Rectangle {
             text: card.tr("hostNet.empty")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: card.secondaryColor
           }
 
@@ -498,7 +498,7 @@ Rectangle {
               readonly property string subnetStr: card.formatNetSubnets(modelData.ipRanges)
 
               Layout.fillWidth: true
-              implicitHeight: netItemCol.implicitHeight + Style.space(10)
+              implicitHeight: netItemCol.implicitHeight + 2 * Style.spacing.lg
               radius: Style.cornerRadius
               color: Style.hoverFill
               border.width: Style.normalBorderWidth
@@ -509,18 +509,18 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: Style.spacing.sm
-                spacing: Style.spacing.xxs
+                anchors.margins: Style.spacing.lg
+                spacing: Style.spacing.sm
 
                 RowLayout {
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xs
+                  spacing: Style.spacing.md
 
                   Text {
                     text: nName + (modelData.bridge ? (" (" + String(modelData.bridge) + ")") : "")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.bold: true
                     color: card.foreground
                     elide: Text.ElideRight
@@ -531,7 +531,7 @@ Rectangle {
                     text: String(modelData.forwardMode || "nat") + " · " + card.tr(nActive ? "hostNet.active" : "hostNet.inactive")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: nActive ? card.accentColor : card.secondaryColor
                   }
                 }
@@ -541,7 +541,7 @@ Rectangle {
                   text: subnetStr
                   textFormat: Text.PlainText
                   font.family: card.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: card.secondaryColor
                   elide: Text.ElideRight
                   Layout.fillWidth: true
@@ -549,12 +549,12 @@ Rectangle {
 
                 Flow {
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xs
+                  spacing: Style.spacing.md
 
                   // Leases toggle
                   Rectangle {
                     implicitWidth: lBtnTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: leasesOpen ? Style.selectedFill : "transparent"
                     border.width: Style.normalBorderWidth
@@ -566,7 +566,7 @@ Rectangle {
                       text: (leasesOpen ? "▾ " : "▸ ") + card.tr("hostNet.leasesToggle").arg(leasesList.length)
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: leasesOpen ? card.accentColor : card.foreground
                     }
                     MouseArea {
@@ -580,7 +580,7 @@ Rectangle {
                   Rectangle {
                     visible: nUuid !== ""
                     implicitWidth: nStTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: "transparent"
                     border.width: Style.normalBorderWidth
@@ -593,7 +593,7 @@ Rectangle {
                       text: nActive ? card.tr("hostNet.stop") : card.tr("hostNet.start")
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: nActive ? card.urgentColor : card.accentColor
                     }
                     MouseArea {
@@ -611,7 +611,7 @@ Rectangle {
                   Rectangle {
                     visible: nUuid !== "" && modelData.persistent !== false
                     implicitWidth: nAutoTxt.implicitWidth + Style.space(10)
-                    implicitHeight: Style.space(20)
+                    implicitHeight: Style.space(24)
                     radius: Style.cornerRadius
                     color: nAuto ? Style.selectedFill : "transparent"
                     border.width: Style.normalBorderWidth
@@ -624,7 +624,7 @@ Rectangle {
                       text: "Auto: " + card.tr(nAuto ? "hostNet.yes" : "hostNet.no")
                       textFormat: Text.PlainText
                       font.family: card.fontFamily
-                      font.pixelSize: Style.font.caption
+                      font.pixelSize: Style.font.bodySmall
                       color: nAuto ? card.accentColor : card.secondaryColor
                     }
                     MouseArea {
@@ -640,14 +640,14 @@ Rectangle {
                 ColumnLayout {
                   visible: leasesOpen
                   Layout.fillWidth: true
-                  spacing: Style.spacing.xxs
+                  spacing: Style.spacing.sm
 
                   Text {
                     visible: modelData.leasesSupported === false
                     text: card.tr("hostNet.leasesUnsupported")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: card.secondaryColor
                   }
 
@@ -656,7 +656,7 @@ Rectangle {
                     text: card.tr("hostNet.noLeases")
                     textFormat: Text.PlainText
                     font.family: card.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: card.secondaryColor
                   }
 
@@ -665,14 +665,14 @@ Rectangle {
                     RowLayout {
                       required property var modelData
                       Layout.fillWidth: true
-                      spacing: Style.spacing.xs
+                      spacing: Style.spacing.md
 
                       Text {
                         text: "• " + String(modelData.ip || "")
                           + (modelData.hostname ? (" (" + String(modelData.hostname) + ")") : "")
                         textFormat: Text.PlainText
                         font.family: card.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         color: card.foreground
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -683,7 +683,7 @@ Rectangle {
                         text: String(modelData.mac || "")
                         textFormat: Text.PlainText
                         font.family: card.fontFamily
-                        font.pixelSize: Style.font.caption
+                        font.pixelSize: Style.font.bodySmall
                         color: card.secondaryColor
                       }
                     }
@@ -697,13 +697,13 @@ Rectangle {
         // ==== Host Bridges Section
         ColumnLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: card.tr("hostNet.bridgesTitle")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: card.accentColor
           }
@@ -713,7 +713,7 @@ Rectangle {
             text: card.tr("hostNet.noBridges")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: card.secondaryColor
           }
 
@@ -722,13 +722,13 @@ Rectangle {
             RowLayout {
               required property var modelData
               Layout.fillWidth: true
-              spacing: Style.spacing.xs
+              spacing: Style.spacing.md
 
               Text {
                 text: "• " + String(modelData.name || "")
                 textFormat: Text.PlainText
                 font.family: card.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: true
                 color: card.foreground
                 Layout.fillWidth: true
@@ -740,7 +740,7 @@ Rectangle {
                   .arg(Number(modelData.runningDomainCount || 0))
                 textFormat: Text.PlainText
                 font.family: card.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: modelData.up === true ? card.accentColor : card.secondaryColor
               }
             }

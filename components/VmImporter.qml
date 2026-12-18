@@ -183,7 +183,7 @@ Rectangle {
   }
 
   Layout.fillWidth: true
-  implicitHeight: col.implicitHeight + Style.space(16)
+  implicitHeight: col.implicitHeight + 2 * Style.spacing.xxl
   radius: Style.cornerRadius
   color: Style.normalFill
   border.width: Style.normalBorderWidth
@@ -194,21 +194,21 @@ Rectangle {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    anchors.leftMargin: Style.spacing.lg
-    anchors.rightMargin: Style.spacing.lg
-    spacing: Style.spacing.sm
+    anchors.leftMargin: Style.spacing.rowPaddingX
+    anchors.rightMargin: Style.spacing.rowPaddingX
+    spacing: Style.spacing.lg
 
     // ---- Header
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.sm
+      spacing: Style.spacing.lg
 
       Text {
         Layout.fillWidth: true
         text: importer.tr("importer.title")
         textFormat: Text.PlainText
         font.family: importer.fontFamily
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Style.font.subtitle
         font.weight: Font.Bold
         color: importer.foreground
         elide: Text.ElideRight
@@ -216,7 +216,7 @@ Rectangle {
 
       Rectangle {
         implicitWidth: closeLbl.implicitWidth + Style.space(14)
-        implicitHeight: Style.space(22)
+        implicitHeight: Style.space(26)
         radius: Style.cornerRadius
         color: closeArea.containsMouse ? Style.hoverFill : "transparent"
         border.width: Style.normalBorderWidth
@@ -228,7 +228,7 @@ Rectangle {
           text: importer.tr("wizard.closeBtn")
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.secondaryColor
         }
 
@@ -248,7 +248,7 @@ Rectangle {
       text: importer.tr("wizard.loadingCaps")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.secondaryColor
     }
 
@@ -258,7 +258,7 @@ Rectangle {
       text: importer.capabilitiesError
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.urgentColor
       wrapMode: Text.WordWrap
     }
@@ -268,17 +268,17 @@ Rectangle {
       text: importer.tr("importer.sourceLabel")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.secondaryColor
     }
 
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Rectangle {
         Layout.fillWidth: true
-        implicitHeight: Style.space(28)
+        implicitHeight: Style.space(32)
         radius: Style.cornerRadius
         color: Style.normalFill
         border.width: Style.normalBorderWidth
@@ -291,7 +291,7 @@ Rectangle {
           anchors.rightMargin: Style.space(8)
           verticalAlignment: TextInput.AlignVCenter
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.foreground
           selectionColor: importer.accentColor
           clip: true
@@ -307,7 +307,7 @@ Rectangle {
             text: importer.tr("importer.sourcePlaceholder")
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: importer.secondaryColor
             opacity: 0.65
             visible: sourceInput.text === ""
@@ -318,7 +318,7 @@ Rectangle {
       Rectangle {
         visible: importer.filePickerAvailable
         implicitWidth: browseLbl.implicitWidth + Style.space(12)
-        implicitHeight: Style.space(28)
+        implicitHeight: Style.space(32)
         radius: Style.cornerRadius
         color: browseArea.containsMouse ? Style.hoverFill : Style.normalFill
         border.width: Style.normalBorderWidth
@@ -330,7 +330,7 @@ Rectangle {
           text: importer.tr("importer.browseSource")
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.foreground
         }
 
@@ -347,7 +347,7 @@ Rectangle {
     // ---- Convert-only (--no-create) checkbox
     Rectangle {
       Layout.fillWidth: true
-      implicitHeight: Style.space(26)
+      implicitHeight: Math.max(Style.space(30), convertLabel.implicitHeight + 2 * Style.spacing.md)
       radius: Style.cornerRadius
       color: importer.draftConvertOnly
         ? Qt.rgba(importer.accentColor.r, importer.accentColor.g, importer.accentColor.b, 0.18)
@@ -360,13 +360,14 @@ Rectangle {
         anchors.leftMargin: Style.space(8)
         anchors.rightMargin: Style.space(8)
         Text {
+          id: convertLabel
           Layout.fillWidth: true
           text: (importer.draftConvertOnly ? "☑ " : "☐ ") + importer.tr("importer.convertOnly")
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.draftConvertOnly ? importer.accentColor : importer.foreground
-          elide: Text.ElideRight
+          wrapMode: Text.Wrap
         }
       }
 
@@ -382,13 +383,13 @@ Rectangle {
       text: importer.tr("wizard.vmNameLabel")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.secondaryColor
     }
 
     Rectangle {
       Layout.fillWidth: true
-      implicitHeight: Style.space(28)
+      implicitHeight: Style.space(32)
       radius: Style.cornerRadius
       color: Style.normalFill
       border.width: Style.normalBorderWidth
@@ -401,7 +402,7 @@ Rectangle {
         anchors.rightMargin: Style.space(8)
         verticalAlignment: TextInput.AlignVCenter
         font.family: importer.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: importer.foreground
         selectionColor: importer.accentColor
         clip: true
@@ -413,7 +414,7 @@ Rectangle {
           text: importer.tr("wizard.vmNamePlaceholder")
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.secondaryColor
           opacity: 0.65
           visible: nameInput.text === ""
@@ -427,7 +428,7 @@ Rectangle {
       text: importer.tr("wizard.vmNameInvalid")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.urgentColor
       wrapMode: Text.WordWrap
     }
@@ -438,7 +439,7 @@ Rectangle {
       text: importer.tr("wizard.vmNameExists")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.urgentColor
       wrapMode: Text.WordWrap
     }
@@ -448,7 +449,7 @@ Rectangle {
       text: importer.tr("wizard.poolLabel")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.secondaryColor
     }
 
@@ -458,7 +459,7 @@ Rectangle {
       text: importer.tr("wizard.noUsablePool")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.urgentColor
       wrapMode: Text.WordWrap
     }
@@ -471,7 +472,7 @@ Rectangle {
         readonly property bool selected: pUuid === importer.draftPoolUuid
 
         Layout.fillWidth: true
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         color: selected
           ? Qt.rgba(importer.accentColor.r, importer.accentColor.g, importer.accentColor.b, 0.2)
@@ -483,13 +484,13 @@ Rectangle {
           anchors.fill: parent
           anchors.leftMargin: Style.space(8)
           anchors.rightMargin: Style.space(8)
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: String(modelData.name || "")
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.weight: selected ? Font.DemiBold : Font.Normal
             color: selected ? importer.accentColor : importer.foreground
           }
@@ -499,7 +500,7 @@ Rectangle {
             text: String(modelData.targetPath || "")
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: importer.secondaryColor
             elide: Text.ElideMiddle
           }
@@ -508,7 +509,7 @@ Rectangle {
             text: importer.formatBytes(modelData.availableBytes)
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: importer.secondaryColor
           }
         }
@@ -525,11 +526,11 @@ Rectangle {
     ColumnLayout {
       visible: !importer.draftConvertOnly
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         ColumnLayout {
           Layout.preferredWidth: Style.space(82)
@@ -538,12 +539,12 @@ Rectangle {
             text: importer.tr("wizard.vcpusLabel")
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: importer.secondaryColor
           }
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(26)
+            implicitHeight: Style.space(30)
             radius: Style.cornerRadius
             color: Style.normalFill
             border.width: Style.normalBorderWidth
@@ -555,7 +556,7 @@ Rectangle {
               anchors.rightMargin: Style.space(6)
               verticalAlignment: TextInput.AlignVCenter
               font.family: importer.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: importer.foreground
               text: importer.draftVcpus
               onTextEdited: importer.draftVcpus = text
@@ -570,12 +571,12 @@ Rectangle {
             text: importer.tr("wizard.ramLabel")
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: importer.secondaryColor
           }
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(26)
+            implicitHeight: Style.space(30)
             radius: Style.cornerRadius
             color: Style.normalFill
             border.width: Style.normalBorderWidth
@@ -587,7 +588,7 @@ Rectangle {
               anchors.rightMargin: Style.space(6)
               verticalAlignment: TextInput.AlignVCenter
               font.family: importer.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: importer.foreground
               text: importer.draftMemoryMiB
               onTextEdited: importer.draftMemoryMiB = text
@@ -602,12 +603,12 @@ Rectangle {
             text: importer.tr("wizard.osSearchLabel")
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: importer.secondaryColor
           }
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(26)
+            implicitHeight: Style.space(30)
             radius: Style.cornerRadius
             color: Style.normalFill
             border.width: Style.normalBorderWidth
@@ -619,7 +620,7 @@ Rectangle {
               anchors.rightMargin: Style.space(6)
               verticalAlignment: TextInput.AlignVCenter
               font.family: importer.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: importer.foreground
               text: importer.draftOsVariant
               onTextEdited: importer.draftOsVariant = text
@@ -630,7 +631,7 @@ Rectangle {
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Repeater {
           model: ["bios", "uefi"]
@@ -639,7 +640,7 @@ Rectangle {
             readonly property bool allowed: modelData === "bios" || importer.uefiAvailable
             readonly property bool selected: importer.draftFirmware === modelData
             Layout.fillWidth: true
-            implicitHeight: Style.space(24)
+            implicitHeight: Style.space(28)
             radius: Style.cornerRadius
             opacity: allowed ? 1.0 : 0.45
             color: selected
@@ -652,7 +653,7 @@ Rectangle {
               text: modelData.toUpperCase()
               textFormat: Text.PlainText
               font.family: importer.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: selected ? importer.accentColor : importer.foreground
             }
             MouseArea {
@@ -666,7 +667,7 @@ Rectangle {
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           opacity: importer.swtpmAvailable ? 1.0 : 0.45
           color: importer.draftTpm
@@ -679,7 +680,7 @@ Rectangle {
             text: (importer.draftTpm ? "☑ " : "☐ ") + "TPM 2.0"
             textFormat: Text.PlainText
             font.family: importer.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: importer.draftTpm ? importer.accentColor : importer.foreground
           }
           MouseArea {
@@ -694,7 +695,7 @@ Rectangle {
       // Network selector
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Repeater {
           model: [
@@ -705,7 +706,7 @@ Rectangle {
             required property var modelData
             readonly property bool selected: importer.draftNetType === modelData.id
             Layout.fillWidth: true
-            implicitHeight: Style.space(24)
+            implicitHeight: Style.space(28)
             radius: Style.cornerRadius
             color: selected
               ? Qt.rgba(importer.accentColor.r, importer.accentColor.g, importer.accentColor.b, 0.2)
@@ -717,7 +718,7 @@ Rectangle {
               text: modelData.label
               textFormat: Text.PlainText
               font.family: importer.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: selected ? importer.accentColor : importer.foreground
             }
             MouseArea {
@@ -744,7 +745,7 @@ Rectangle {
           readonly property bool selected: srcName === importer.draftNetSource
           readonly property bool isUp: importer.draftNetType === "network" ? (modelData.active === true) : (modelData.up === true)
           Layout.fillWidth: true
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           color: selected
             ? Qt.rgba(importer.accentColor.r, importer.accentColor.g, importer.accentColor.b, 0.2)
@@ -761,7 +762,7 @@ Rectangle {
               text: srcName + (modelData.bridge ? (" (" + String(modelData.bridge) + ")") : "")
               textFormat: Text.PlainText
               font.family: importer.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: selected ? importer.accentColor : importer.foreground
               elide: Text.ElideRight
             }
@@ -769,7 +770,7 @@ Rectangle {
               text: importer.draftNetType === "network" ? (isUp ? "active" : "inactive") : String(modelData.operstate || (isUp ? "up" : "down"))
               textFormat: Text.PlainText
               font.family: importer.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: isUp ? importer.accentColor : importer.warningColor
             }
           }
@@ -790,7 +791,7 @@ Rectangle {
       text: importer.tr("importer.inspecting")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.accentColor
     }
 
@@ -800,7 +801,7 @@ Rectangle {
       text: importer.importPlanError
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.urgentColor
       wrapMode: Text.WordWrap
     }
@@ -811,7 +812,7 @@ Rectangle {
       text: importer.tr("importer.mockDisabled")
       textFormat: Text.PlainText
       font.family: importer.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: importer.warningColor
       wrapMode: Text.WordWrap
     }
@@ -829,7 +830,7 @@ Rectangle {
           .replace("%2", (importer.importPlan && importer.importPlan.sourceInfo) ? importer.formatBytes(importer.importPlan.sourceInfo.sizeBytes) : "—")
         textFormat: Text.PlainText
         font.family: importer.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: importer.secondaryColor
       }
 
@@ -839,7 +840,7 @@ Rectangle {
         text: importer.tr("importer.destSummary").replace("%1", importer.importPlan ? String(importer.importPlan.destDiskPath || "") : "")
         textFormat: Text.PlainText
         font.family: importer.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: importer.secondaryColor
         wrapMode: Text.WrapAnywhere
       }
@@ -850,7 +851,7 @@ Rectangle {
         text: importer.summarySpaceText
         textFormat: Text.PlainText
         font.family: importer.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: importer.secondaryColor
       }
 
@@ -862,7 +863,7 @@ Rectangle {
           text: "• " + modelData
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.urgentColor
           wrapMode: Text.WordWrap
         }
@@ -876,7 +877,7 @@ Rectangle {
           text: "⚠ " + modelData
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.warningColor
           wrapMode: Text.WordWrap
         }
@@ -886,11 +887,11 @@ Rectangle {
     // ---- Footer buttons: Validate Plan + Start Import / Convert to QCOW2
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Rectangle {
         implicitWidth: inspectLbl.implicitWidth + Style.space(16)
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: importer.canInspect ? 1.0 : 0.45
         color: (inspectArea.containsMouse && importer.canInspect) ? Style.hoverFill : "transparent"
@@ -903,7 +904,7 @@ Rectangle {
           text: importer.tr("importer.inspectBtn")
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: importer.foreground
         }
 
@@ -921,7 +922,7 @@ Rectangle {
 
       Rectangle {
         implicitWidth: startLbl.implicitWidth + Style.space(18)
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: importer.canCommitImport ? 1.0 : 0.45
         color: importer.canCommitImport
@@ -936,7 +937,7 @@ Rectangle {
           text: importer.draftConvertOnly ? importer.tr("importer.convertBtn") : importer.tr("importer.startBtn")
           textFormat: Text.PlainText
           font.family: importer.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.weight: Font.Bold
           color: importer.canCommitImport ? importer.accentColor : importer.secondaryColor
         }

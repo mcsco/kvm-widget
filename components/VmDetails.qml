@@ -269,7 +269,7 @@ ColumnLayout {
     return u === 0 ? (Math.round(val) + " B") : ((Math.round(val * 10) / 10) + " " + units[u])
   }
 
-  spacing: Style.spacing.sm
+  spacing: Style.spacing.lg
 
   Rectangle {
     Layout.fillWidth: true
@@ -282,7 +282,7 @@ ColumnLayout {
     text: strings.t("details.loading")
     textFormat: Text.PlainText
     font.family: detailsRoot.fontFamily
-    font.pixelSize: Style.font.caption
+    font.pixelSize: Style.font.bodySmall
     color: detailsRoot.secondaryColor
   }
 
@@ -292,7 +292,7 @@ ColumnLayout {
     textFormat: Text.PlainText
     wrapMode: Text.Wrap
     font.family: detailsRoot.fontFamily
-    font.pixelSize: Style.font.caption
+    font.pixelSize: Style.font.bodySmall
     color: detailsRoot.urgentColor
     Layout.fillWidth: true
   }
@@ -300,18 +300,18 @@ ColumnLayout {
   ColumnLayout {
     visible: detailsRoot.detailsData !== null
     Layout.fillWidth: true
-    spacing: Style.spacing.sm
+    spacing: Style.spacing.lg
 
     // ---- Autostart Toggle & Clone VM Row
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Text {
         text: strings.t("details.autostart")
         textFormat: Text.PlainText
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         font.bold: true
         color: detailsRoot.foreground
         Layout.fillWidth: true
@@ -328,7 +328,7 @@ ColumnLayout {
           && !detailsRoot.cloneActive
 
         implicitWidth: cloneToggleTxt.implicitWidth + Style.space(12)
-        implicitHeight: Style.space(22)
+        implicitHeight: Style.space(26)
         radius: Style.cornerRadius
         opacity: cloneToggleBtn.canCloneNow ? 1.0 : 0.45
         color: detailsRoot.cloneFormOpen
@@ -343,7 +343,7 @@ ColumnLayout {
           text: detailsRoot.strings.t("details.cloneVm")
           textFormat: Text.PlainText
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.bold: detailsRoot.cloneFormOpen
           color: detailsRoot.cloneFormOpen ? detailsRoot.accentColor : detailsRoot.foreground
         }
@@ -384,7 +384,7 @@ ColumnLayout {
           && detailsRoot.detailsData.persistent === true
 
         implicitWidth: autoTxt.implicitWidth + Style.space(16)
-        implicitHeight: Style.space(22)
+        implicitHeight: Style.space(26)
         radius: Style.cornerRadius
         opacity: autoToggle.canToggle ? 1.0 : 0.45
         color: autoToggle.isOn ? Style.selectedFill : ((autoMouse.containsMouse && autoToggle.canToggle) ? Style.hoverFill : Style.normalFill)
@@ -397,7 +397,7 @@ ColumnLayout {
           text: autoToggle.isOn ? detailsRoot.strings.t("details.on") : detailsRoot.strings.t("details.off")
           textFormat: Text.PlainText
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.bold: autoToggle.isOn
           color: autoToggle.isOn ? detailsRoot.accentColor : detailsRoot.foreground
         }
@@ -440,13 +440,13 @@ ColumnLayout {
         anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: Style.spacing.sm
         anchors.rightMargin: Style.spacing.sm
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Text {
           text: detailsRoot.strings.t("details.cloneTitle").arg(detailsRoot.domainName)
           textFormat: Text.PlainText
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.bold: true
           color: detailsRoot.foreground
           Layout.fillWidth: true
@@ -454,7 +454,7 @@ ColumnLayout {
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -467,7 +467,7 @@ ColumnLayout {
             anchors.rightMargin: Style.spacing.xs
             verticalAlignment: TextInput.AlignVCenter
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.foreground
             clip: true
           }
@@ -481,7 +481,7 @@ ColumnLayout {
             text: detailsRoot.strings.t("details.cloneNamePlaceholder")
             textFormat: Text.PlainText
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.secondaryColor
             elide: Text.ElideRight
           }
@@ -489,7 +489,7 @@ ColumnLayout {
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -502,7 +502,7 @@ ColumnLayout {
             anchors.rightMargin: Style.spacing.xs
             verticalAlignment: TextInput.AlignVCenter
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.foreground
             clip: true
           }
@@ -516,7 +516,7 @@ ColumnLayout {
             text: detailsRoot.strings.t("details.cloneDirPlaceholder")
             textFormat: Text.PlainText
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.secondaryColor
             elide: Text.ElideRight
           }
@@ -524,13 +524,13 @@ ColumnLayout {
 
         RowLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Item { Layout.fillWidth: true }
 
           Rectangle {
             implicitWidth: cloneCancelTxt.implicitWidth + Style.space(12)
-            implicitHeight: Style.space(22)
+            implicitHeight: Style.space(26)
             radius: Style.cornerRadius
             color: cloneCancelMouse.containsMouse ? Style.selectedFill : Style.normalFill
             border.width: Style.normalBorderWidth
@@ -542,7 +542,7 @@ ColumnLayout {
               text: detailsRoot.strings.t("action.cancel")
               textFormat: Text.PlainText
               font.family: detailsRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: detailsRoot.foreground
             }
             MouseArea {
@@ -561,7 +561,7 @@ ColumnLayout {
           Rectangle {
             id: cloneReviewBtn
             implicitWidth: cloneReviewTxt.implicitWidth + Style.space(12)
-            implicitHeight: Style.space(22)
+            implicitHeight: Style.space(26)
             radius: Style.cornerRadius
             opacity: cloneEditorBox.canReviewClone ? 1.0 : 0.45
             color: (cloneReviewMouse.containsMouse && cloneEditorBox.canReviewClone) ? Style.selectedFill : Style.normalFill
@@ -574,7 +574,7 @@ ColumnLayout {
               text: detailsRoot.strings.t("details.cloneReview")
               textFormat: Text.PlainText
               font.family: detailsRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               font.bold: cloneEditorBox.canReviewClone
               color: cloneEditorBox.canReviewClone ? detailsRoot.accentColor : detailsRoot.foreground
             }
@@ -756,17 +756,17 @@ ColumnLayout {
 
       visible: hwSection.hasPhw || hwSection.hasLhw
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         Text {
           text: detailsRoot.strings.t("details.hardware")
           textFormat: Text.PlainText
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.bold: true
           color: detailsRoot.foreground
           Layout.fillWidth: true
@@ -781,7 +781,7 @@ ColumnLayout {
             : ""
           textFormat: Text.PlainText
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: detailsRoot.secondaryColor
         }
       }
@@ -789,7 +789,7 @@ ColumnLayout {
       // ---- Explicit Scope Selector (Persistent / Live / Live + Persistent)
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Repeater {
           model: [
@@ -826,7 +826,7 @@ ColumnLayout {
             readonly property bool allowed: modelData.enabled === true
 
             implicitWidth: scopeLbl.implicitWidth + Style.space(12)
-            implicitHeight: Style.space(20)
+            implicitHeight: Style.space(24)
             radius: Style.cornerRadius
             opacity: scopePill.allowed ? 1.0 : 0.45
             color: scopePill.selected
@@ -841,7 +841,7 @@ ColumnLayout {
               text: scopePill.modelData.label
               textFormat: Text.PlainText
               font.family: detailsRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               font.bold: scopePill.selected
               color: scopePill.selected ? detailsRoot.accentColor : detailsRoot.foreground
             }
@@ -872,20 +872,20 @@ ColumnLayout {
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         Text {
           text: detailsRoot.strings.t("details.vcpu")
           textFormat: Text.PlainText
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: detailsRoot.secondaryColor
         }
 
         Rectangle {
           id: vcpuBox
           implicitWidth: Style.space(44)
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -900,7 +900,7 @@ ColumnLayout {
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.foreground
             selectionColor: detailsRoot.accentColor
             selectByMouse: true
@@ -924,7 +924,7 @@ ColumnLayout {
           text: detailsRoot.strings.t("details.ramMib")
           textFormat: Text.PlainText
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: detailsRoot.secondaryColor
         }
 
@@ -932,7 +932,7 @@ ColumnLayout {
           id: ramBox
           Layout.fillWidth: true
           implicitWidth: Style.space(68)
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -947,7 +947,7 @@ ColumnLayout {
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.foreground
             selectionColor: detailsRoot.accentColor
             selectByMouse: true
@@ -970,7 +970,7 @@ ColumnLayout {
         Rectangle {
           id: hwApplyBtn
           implicitWidth: hwApplyTxt.implicitWidth + Style.space(16)
-          implicitHeight: Style.space(24)
+          implicitHeight: Style.space(28)
           radius: Style.cornerRadius
           opacity: hwSection.canApply ? 1.0 : 0.45
           color: (hwApplyMouse.containsMouse && hwSection.canApply) ? Style.selectedFill : Style.normalFill
@@ -983,7 +983,7 @@ ColumnLayout {
             text: detailsRoot.strings.t("details.applyHw")
             textFormat: Text.PlainText
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: hwSection.canApply
             color: hwSection.canApply ? detailsRoot.accentColor : detailsRoot.foreground
           }
@@ -1015,7 +1015,7 @@ ColumnLayout {
       RowLayout {
         visible: detailsRoot.hardwareReconciling
         Layout.fillWidth: true
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         Text {
           text: detailsRoot.hardwareUnresolved
@@ -1026,7 +1026,7 @@ ColumnLayout {
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: detailsRoot.warningColor
           Layout.fillWidth: true
         }
@@ -1034,7 +1034,7 @@ ColumnLayout {
         Rectangle {
           visible: detailsRoot.hardwareUnresolved
           implicitWidth: hwUnlockTxt.implicitWidth + Style.space(14)
-          implicitHeight: Style.space(22)
+          implicitHeight: Style.space(26)
           radius: Style.cornerRadius
           color: hwUnlockMouse.containsMouse ? Style.hoverFill : Style.normalFill
           border.width: Style.normalBorderWidth
@@ -1046,7 +1046,7 @@ ColumnLayout {
             text: detailsRoot.strings.t("details.hwUnlockReload")
             textFormat: Text.PlainText
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: detailsRoot.warningColor
           }
@@ -1070,21 +1070,21 @@ ColumnLayout {
       RowLayout {
         visible: hwSection.configDrifted
         Layout.fillWidth: true
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         Text {
           text: detailsRoot.strings.t("details.hwConfigChanged")
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: detailsRoot.warningColor
           Layout.fillWidth: true
         }
 
         Rectangle {
           implicitWidth: hwReloadTxt.implicitWidth + Style.space(14)
-          implicitHeight: Style.space(22)
+          implicitHeight: Style.space(26)
           radius: Style.cornerRadius
           color: hwReloadMouse.containsMouse ? Style.hoverFill : Style.normalFill
           border.width: Style.normalBorderWidth
@@ -1096,7 +1096,7 @@ ColumnLayout {
             text: detailsRoot.strings.t("details.hwReload")
             textFormat: Text.PlainText
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: detailsRoot.warningColor
           }
@@ -1126,7 +1126,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: detailsRoot.secondaryColor
         Layout.fillWidth: true
       }
@@ -1142,7 +1142,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: detailsRoot.warningColor
         Layout.fillWidth: true
       }
@@ -1153,7 +1153,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: detailsRoot.urgentColor
         Layout.fillWidth: true
       }
@@ -1170,7 +1170,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: detailsRoot.warningColor
         Layout.fillWidth: true
       }
@@ -1204,7 +1204,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: detailsRoot.secondaryColor
         Layout.fillWidth: true
       }
@@ -1223,7 +1223,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: detailsRoot.secondaryColor
         Layout.fillWidth: true
       }
@@ -1232,7 +1232,7 @@ ColumnLayout {
     // ---- Hardware / Firmware / TPM / Guest IP Summary
     ColumnLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.xxs
+      spacing: Style.spacing.sm
 
       Text {
         readonly property string fwLine: {
@@ -1251,7 +1251,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: detailsRoot.secondaryColor
         Layout.fillWidth: true
       }
@@ -1277,7 +1277,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: detailsRoot.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: (detailsRoot.detailsData && Array.isArray(detailsRoot.detailsData.ipAddresses) && detailsRoot.detailsData.ipAddresses.length > 0)
           ? detailsRoot.accentColor
           : detailsRoot.secondaryColor
@@ -1301,11 +1301,11 @@ ColumnLayout {
           readonly property bool isSelectedForEdit: detailsRoot.editNetMac !== "" && detailsRoot.editNetMac === nicMac
 
           Layout.fillWidth: true
-          spacing: Style.spacing.xxs
+          spacing: Style.spacing.sm
 
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Text {
               readonly property string netText: {
@@ -1319,7 +1319,7 @@ ColumnLayout {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: detailsRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: detailsRoot.secondaryColor
               Layout.fillWidth: true
             }
@@ -1328,7 +1328,7 @@ ColumnLayout {
               id: nicEditBtn
               visible: detailsRoot.netConfig !== null
               implicitWidth: nicEditTxt.implicitWidth + Style.space(10)
-              implicitHeight: Style.space(18)
+              implicitHeight: Style.space(22)
               radius: Style.cornerRadius
               opacity: nicRow.canEditNow ? 1.0 : 0.45
               color: nicRow.isSelectedForEdit
@@ -1343,7 +1343,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("details.nicEdit")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: nicRow.isSelectedForEdit
                 color: nicRow.isSelectedForEdit ? detailsRoot.accentColor : detailsRoot.foreground
               }
@@ -1375,7 +1375,7 @@ ColumnLayout {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.accentColor
             Layout.fillWidth: true
           }
@@ -1469,13 +1469,13 @@ ColumnLayout {
           anchors.verticalCenter: parent.verticalCenter
           anchors.leftMargin: Style.spacing.sm
           anchors.rightMargin: Style.spacing.sm
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: detailsRoot.strings.t("details.nic") + " " + detailsRoot.editNetMac + " →"
             textFormat: Text.PlainText
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: detailsRoot.foreground
             Layout.fillWidth: true
@@ -1484,7 +1484,7 @@ ColumnLayout {
           // Scope selector (Persistent | Live | Live + Persistent)
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Repeater {
               model: [
@@ -1496,7 +1496,7 @@ ColumnLayout {
                 required property var modelData
                 readonly property bool selected: detailsRoot.editNetScope === modelData.id
                 implicitWidth: scNetLbl.implicitWidth + Style.space(10)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 opacity: modelData.enabled ? 1.0 : 0.4
                 color: selected ? Style.selectedFill : Style.normalFill
@@ -1509,7 +1509,7 @@ ColumnLayout {
                   text: modelData.label
                   textFormat: Text.PlainText
                   font.family: detailsRoot.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   font.bold: selected
                   color: selected ? detailsRoot.accentColor : detailsRoot.foreground
                 }
@@ -1526,7 +1526,7 @@ ColumnLayout {
           // Type selector (NAT / Network vs Host Bridge)
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Repeater {
               model: [
@@ -1537,7 +1537,7 @@ ColumnLayout {
                 required property var modelData
                 readonly property bool selected: detailsRoot.editNetType === modelData.id
                 implicitWidth: typeNetLbl.implicitWidth + Style.space(12)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: selected ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1549,7 +1549,7 @@ ColumnLayout {
                   text: modelData.label
                   textFormat: Text.PlainText
                   font.family: detailsRoot.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   font.bold: selected
                   color: selected ? detailsRoot.accentColor : detailsRoot.foreground
                 }
@@ -1567,7 +1567,7 @@ ColumnLayout {
             visible: (detailsRoot.editNetType === "network" && detailsRoot.netAvailableNetworks.length > 0)
               || (detailsRoot.editNetType === "bridge" && detailsRoot.netAvailableBridges.length > 0)
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Repeater {
               model: detailsRoot.editNetType === "network"
@@ -1581,7 +1581,7 @@ ColumnLayout {
                   ? (modelData.active ? "active" : "inactive")
                   : String(modelData.operstate || "unknown")
                 implicitWidth: srcChipTxt.implicitWidth + Style.space(12)
-                implicitHeight: Style.space(20)
+                implicitHeight: Style.space(24)
                 radius: Style.cornerRadius
                 color: selected ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -1593,7 +1593,7 @@ ColumnLayout {
                   text: srcName + " (" + statusTag + ")"
                   textFormat: Text.PlainText
                   font.family: detailsRoot.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   font.bold: selected
                   color: selected ? detailsRoot.accentColor : detailsRoot.foreground
                 }
@@ -1615,7 +1615,7 @@ ColumnLayout {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: detailsRoot.warningColor
             Layout.fillWidth: true
           }
@@ -1624,21 +1624,21 @@ ColumnLayout {
           RowLayout {
             visible: detailsRoot.netExternalDrift
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Text {
               text: detailsRoot.strings.t("details.nicConfigChanged")
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: detailsRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: detailsRoot.urgentColor
               Layout.fillWidth: true
             }
 
             Rectangle {
               implicitWidth: netReloadTxt.implicitWidth + Style.space(10)
-              implicitHeight: Style.space(20)
+              implicitHeight: Style.space(24)
               radius: Style.cornerRadius
               color: netReloadMouse.containsMouse ? Style.selectedFill : Style.normalFill
               border.width: Style.normalBorderWidth
@@ -1650,7 +1650,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("details.hwReload")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: true
                 color: detailsRoot.warningColor
               }
@@ -1671,20 +1671,20 @@ ColumnLayout {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: netEditorBox.blockedInactiveLiveNet ? detailsRoot.urgentColor : detailsRoot.warningColor
             Layout.fillWidth: true
           }
 
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Item { Layout.fillWidth: true }
 
             Rectangle {
               implicitWidth: netCancelTxt.implicitWidth + Style.space(12)
-              implicitHeight: Style.space(22)
+              implicitHeight: Style.space(26)
               radius: Style.cornerRadius
               color: netCancelMouse.containsMouse ? Style.selectedFill : Style.normalFill
               border.width: Style.normalBorderWidth
@@ -1696,7 +1696,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("action.cancel")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: detailsRoot.foreground
               }
               MouseArea {
@@ -1711,7 +1711,7 @@ ColumnLayout {
             Rectangle {
               id: netApplyBtn
               implicitWidth: netApplyTxt.implicitWidth + Style.space(12)
-              implicitHeight: Style.space(22)
+              implicitHeight: Style.space(26)
               radius: Style.cornerRadius
               opacity: netEditorBox.canApplyNet ? 1.0 : 0.45
               color: (netApplyMouse.containsMouse && netEditorBox.canApplyNet) ? Style.selectedFill : Style.normalFill
@@ -1726,7 +1726,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("details.nicApply")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: netEditorBox.canApplyNet
                 color: netEditorBox.canApplyNet
                   ? (netEditorBox.wantLive ? detailsRoot.warningColor : detailsRoot.accentColor)
@@ -1783,11 +1783,11 @@ ColumnLayout {
           readonly property bool isSelectedForRelink: detailsRoot.relinkTarget !== "" && detailsRoot.relinkTarget === targetDev
 
           Layout.fillWidth: true
-          spacing: Style.spacing.xxs
+          spacing: Style.spacing.sm
 
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Text {
               readonly property string diskHeader: {
@@ -1802,7 +1802,7 @@ ColumnLayout {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: detailsRoot.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: detailsRoot.secondaryColor
               Layout.fillWidth: true
             }
@@ -1810,7 +1810,7 @@ ColumnLayout {
             Rectangle {
               visible: diskRow.isMissing
               implicitWidth: missLbl.implicitWidth + Style.space(8)
-              implicitHeight: Style.space(16)
+              implicitHeight: Style.space(20)
               radius: Style.cornerRadius
               color: Style.normalFill
               border.width: Style.normalBorderWidth
@@ -1822,7 +1822,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("details.diskMissing")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: true
                 color: detailsRoot.urgentColor
               }
@@ -1832,7 +1832,7 @@ ColumnLayout {
               id: relinkToggleBtn
               visible: diskRow.isRelinkable
               implicitWidth: relinkToggleTxt.implicitWidth + Style.space(10)
-              implicitHeight: Style.space(18)
+              implicitHeight: Style.space(22)
               radius: Style.cornerRadius
               opacity: diskRow.canRelinkNow ? 1.0 : 0.45
               color: diskRow.isSelectedForRelink
@@ -1847,7 +1847,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("details.diskRelink")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: diskRow.isSelectedForRelink
                 color: diskRow.isSelectedForRelink ? detailsRoot.accentColor : detailsRoot.foreground
               }
@@ -1884,7 +1884,7 @@ ColumnLayout {
             textFormat: Text.PlainText
             wrapMode: Text.WrapAnywhere
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: diskRow.isMissing ? detailsRoot.warningColor : detailsRoot.secondaryColor
             Layout.fillWidth: true
           }
@@ -1909,13 +1909,13 @@ ColumnLayout {
           anchors.verticalCenter: parent.verticalCenter
           anchors.leftMargin: Style.spacing.sm
           anchors.rightMargin: Style.spacing.sm
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: detailsRoot.strings.t("details.disk") + " " + detailsRoot.relinkTarget + " →"
             textFormat: Text.PlainText
             font.family: detailsRoot.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: true
             color: detailsRoot.foreground
             Layout.fillWidth: true
@@ -1923,11 +1923,11 @@ ColumnLayout {
 
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Rectangle {
               Layout.fillWidth: true
-              implicitHeight: Style.space(24)
+              implicitHeight: Style.space(28)
               radius: Style.cornerRadius
               color: Style.normalFill
               border.width: Style.normalBorderWidth
@@ -1940,7 +1940,7 @@ ColumnLayout {
                 anchors.rightMargin: Style.spacing.xs
                 verticalAlignment: Text.AlignVCenter
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: detailsRoot.foreground
                 selectionColor: detailsRoot.accentColor
                 selectByMouse: true
@@ -1955,7 +1955,7 @@ ColumnLayout {
                   textFormat: Text.PlainText
                   elide: Text.ElideRight
                   font.family: detailsRoot.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: detailsRoot.secondaryColor
                   opacity: 0.7
                 }
@@ -1965,7 +1965,7 @@ ColumnLayout {
             Rectangle {
               visible: detailsRoot.filePickerAvailable
               implicitWidth: browseTxt.implicitWidth + Style.space(12)
-              implicitHeight: Style.space(24)
+              implicitHeight: Style.space(28)
               radius: Style.cornerRadius
               opacity: (!detailsRoot.actionBusy && detailsRoot.mutationsAllowed) ? 1.0 : 0.45
               color: browseMouse.containsMouse ? Style.selectedFill : Style.normalFill
@@ -1978,7 +1978,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("details.diskBrowse")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: detailsRoot.foreground
               }
 
@@ -2003,13 +2003,13 @@ ColumnLayout {
 
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Item { Layout.fillWidth: true }
 
             Rectangle {
               implicitWidth: relinkCancelTxt.implicitWidth + Style.space(12)
-              implicitHeight: Style.space(22)
+              implicitHeight: Style.space(26)
               radius: Style.cornerRadius
               color: relinkCancelMouse.containsMouse ? Style.selectedFill : Style.normalFill
               border.width: Style.normalBorderWidth
@@ -2021,7 +2021,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("action.cancel")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: detailsRoot.foreground
               }
 
@@ -2048,7 +2048,7 @@ ColumnLayout {
                 && relinkPathInput.text.charAt(0) === "/"
 
               implicitWidth: relinkReviewTxt.implicitWidth + Style.space(12)
-              implicitHeight: Style.space(22)
+              implicitHeight: Style.space(26)
               radius: Style.cornerRadius
               opacity: relinkReviewBtn.canReview ? 1.0 : 0.45
               color: (relinkReviewMouse.containsMouse && relinkReviewBtn.canReview) ? Style.selectedFill : Style.normalFill
@@ -2061,7 +2061,7 @@ ColumnLayout {
                 text: detailsRoot.strings.t("details.diskReviewRelink")
                 textFormat: Text.PlainText
                 font.family: detailsRoot.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: relinkReviewBtn.canReview
                 color: relinkReviewBtn.canReview ? detailsRoot.accentColor : detailsRoot.foreground
               }
@@ -2088,7 +2088,7 @@ ColumnLayout {
       }
     }
 
-    // ---- Compact Scrollable Live Stats Box (90px max height, caption font)
+    // ---- Compact Scrollable Live Stats Box (90px max height)
     Rectangle {
       visible: detailsRoot.statsData !== null && Array.isArray(detailsRoot.statsData.lines) && detailsRoot.statsData.lines.length > 0
       Layout.fillWidth: true
@@ -2116,7 +2116,7 @@ ColumnLayout {
           textFormat: Text.PlainText
           wrapMode: Text.WrapAnywhere
           font.family: detailsRoot.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: detailsRoot.secondaryColor
         }
       }

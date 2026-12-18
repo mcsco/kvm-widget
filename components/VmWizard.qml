@@ -295,7 +295,7 @@ Rectangle {
   }
 
   Layout.fillWidth: true
-  implicitHeight: col.implicitHeight + Style.space(16)
+  implicitHeight: col.implicitHeight + 2 * Style.spacing.xxl
   radius: Style.cornerRadius
   color: Style.normalFill
   border.width: Style.normalBorderWidth
@@ -306,21 +306,21 @@ Rectangle {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    anchors.leftMargin: Style.spacing.lg
-    anchors.rightMargin: Style.spacing.lg
-    spacing: Style.spacing.sm
+    anchors.leftMargin: Style.spacing.rowPaddingX
+    anchors.rightMargin: Style.spacing.rowPaddingX
+    spacing: Style.spacing.lg
 
     // ---- Header row
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.sm
+      spacing: Style.spacing.lg
 
       Text {
         Layout.fillWidth: true
         text: wizard.tr("wizard.title")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Style.font.subtitle
         font.weight: Font.Bold
         color: wizard.foreground
         elide: Text.ElideRight
@@ -328,7 +328,7 @@ Rectangle {
 
       Rectangle {
         implicitWidth: closeLbl.implicitWidth + Style.space(14)
-        implicitHeight: Style.space(22)
+        implicitHeight: Style.space(26)
         radius: Style.cornerRadius
         color: closeArea.containsMouse ? Style.hoverFill : "transparent"
         border.width: Style.normalBorderWidth
@@ -340,7 +340,7 @@ Rectangle {
           text: wizard.tr("wizard.closeBtn")
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: wizard.secondaryColor
         }
 
@@ -357,7 +357,7 @@ Rectangle {
     // ---- Step indicator strip
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Repeater {
         model: [
@@ -372,18 +372,22 @@ Rectangle {
           required property int index
           required property string modelData
           Layout.fillWidth: true
-          implicitHeight: Style.space(22)
+          implicitWidth: stepText.implicitWidth + 2 * Style.spacing.sm
+          implicitHeight: Style.space(26)
           radius: Style.cornerRadius
           color: wizard.step === index ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2) : "transparent"
           border.width: Style.normalBorderWidth
           border.color: wizard.step === index ? wizard.accentColor : Style.normalBorderColor
 
           Text {
+            id: stepText
             anchors.centerIn: parent
+            width: parent.width - 2 * Style.spacing.sm
+            horizontalAlignment: Text.AlignHCenter
             text: String(index + 1) + ". " + modelData
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.weight: wizard.step === index ? Font.DemiBold : Font.Normal
             color: wizard.step === index ? wizard.accentColor : wizard.secondaryColor
             elide: Text.ElideRight
@@ -406,7 +410,7 @@ Rectangle {
       text: wizard.tr("wizard.loadingCaps")
       textFormat: Text.PlainText
       font.family: wizard.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: wizard.secondaryColor
     }
 
@@ -416,7 +420,7 @@ Rectangle {
       text: wizard.capabilitiesError
       textFormat: Text.PlainText
       font.family: wizard.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: wizard.urgentColor
       wrapMode: Text.WordWrap
     }
@@ -427,7 +431,7 @@ Rectangle {
       text: wizard.tr("wizard.virtInstallMissing")
       textFormat: Text.PlainText
       font.family: wizard.fontFamily
-      font.pixelSize: Style.font.caption
+      font.pixelSize: Style.font.bodySmall
       color: wizard.urgentColor
       wrapMode: Text.WordWrap
     }
@@ -438,19 +442,19 @@ Rectangle {
     ColumnLayout {
       visible: wizard.step === 0
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Text {
         text: wizard.tr("wizard.vmNameLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
       Rectangle {
         Layout.fillWidth: true
-        implicitHeight: Style.space(28)
+        implicitHeight: Style.space(32)
         radius: Style.cornerRadius
         color: Style.normalFill
         border.width: Style.normalBorderWidth
@@ -463,7 +467,7 @@ Rectangle {
           anchors.rightMargin: Style.space(8)
           verticalAlignment: TextInput.AlignVCenter
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: wizard.foreground
           selectionColor: wizard.accentColor
           clip: true
@@ -475,7 +479,7 @@ Rectangle {
             text: wizard.tr("wizard.vmNamePlaceholder")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.secondaryColor
             opacity: 0.65
             visible: vmNameInput.text === ""
@@ -489,7 +493,7 @@ Rectangle {
         text: wizard.tr("wizard.vmNameInvalid")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.urgentColor
         wrapMode: Text.WordWrap
       }
@@ -500,7 +504,7 @@ Rectangle {
         text: wizard.tr("wizard.vmNameExists")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.urgentColor
         wrapMode: Text.WordWrap
       }
@@ -509,13 +513,13 @@ Rectangle {
         text: wizard.tr("wizard.osSearchLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
       Rectangle {
         Layout.fillWidth: true
-        implicitHeight: Style.space(28)
+        implicitHeight: Style.space(32)
         radius: Style.cornerRadius
         color: Style.normalFill
         border.width: Style.normalBorderWidth
@@ -528,7 +532,7 @@ Rectangle {
           anchors.rightMargin: Style.space(8)
           verticalAlignment: TextInput.AlignVCenter
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: wizard.foreground
           selectionColor: wizard.accentColor
           clip: true
@@ -543,7 +547,7 @@ Rectangle {
             text: wizard.tr("wizard.osSearchPlaceholder")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.secondaryColor
             opacity: 0.65
             visible: osSearchInput.text === ""
@@ -556,7 +560,7 @@ Rectangle {
         text: wizard.tr("wizard.osSelected").replace("%1", wizard.draftOsName).replace("%2", wizard.draftOsVariant)
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.accentColor
         elide: Text.ElideRight
       }
@@ -594,7 +598,7 @@ Rectangle {
                 readonly property bool selected: sid === wizard.draftOsVariant
 
                 Layout.fillWidth: true
-                implicitHeight: Style.space(22)
+                implicitHeight: Style.space(26)
                 radius: Style.cornerRadius
                 color: selected
                   ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.22)
@@ -604,14 +608,14 @@ Rectangle {
                   anchors.fill: parent
                   anchors.leftMargin: Style.space(6)
                   anchors.rightMargin: Style.space(6)
-                  spacing: Style.spacing.xs
+                  spacing: Style.spacing.md
 
                   Text {
                     Layout.fillWidth: true
                     text: label
                     textFormat: Text.PlainText
                     font.family: wizard.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     font.weight: selected ? Font.DemiBold : Font.Normal
                     color: selected ? wizard.accentColor : wizard.foreground
                     elide: Text.ElideRight
@@ -621,7 +625,7 @@ Rectangle {
                     text: sid
                     textFormat: Text.PlainText
                     font.family: wizard.fontFamily
-                    font.pixelSize: Style.font.caption
+                    font.pixelSize: Style.font.bodySmall
                     color: wizard.secondaryColor
                   }
                 }
@@ -642,7 +646,7 @@ Rectangle {
               text: wizard.tr("wizard.osNoMatches")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
               wrapMode: Text.WordWrap
             }
@@ -656,7 +660,7 @@ Rectangle {
         text: wizard.osDefaultsHint
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
         wrapMode: Text.WordWrap
       }
@@ -669,7 +673,7 @@ Rectangle {
           text: "⚠ " + modelData
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: wizard.warningColor
           wrapMode: Text.WordWrap
         }
@@ -682,7 +686,7 @@ Rectangle {
     ColumnLayout {
       visible: wizard.step === 1
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       RowLayout {
         Layout.fillWidth: true
@@ -698,7 +702,7 @@ Rectangle {
               text: wizard.tr("wizard.vcpusLabel")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
             }
             Item { Layout.fillWidth: true }
@@ -708,14 +712,14 @@ Rectangle {
                 : wizard.tr("wizard.hostCapUnknown")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
             }
           }
 
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(28)
+            implicitHeight: Style.space(32)
             radius: Style.cornerRadius
             color: Style.normalFill
             border.width: Style.normalBorderWidth
@@ -728,7 +732,7 @@ Rectangle {
               anchors.rightMargin: Style.space(8)
               verticalAlignment: TextInput.AlignVCenter
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.foreground
               selectionColor: wizard.accentColor
               clip: true
@@ -748,7 +752,7 @@ Rectangle {
               text: wizard.tr("wizard.ramLabel")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
             }
             Item { Layout.fillWidth: true }
@@ -758,14 +762,14 @@ Rectangle {
                 : wizard.tr("wizard.hostCapUnknown")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
             }
           }
 
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(28)
+            implicitHeight: Style.space(32)
             radius: Style.cornerRadius
             color: Style.normalFill
             border.width: Style.normalBorderWidth
@@ -778,7 +782,7 @@ Rectangle {
               anchors.rightMargin: Style.space(8)
               verticalAlignment: TextInput.AlignVCenter
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.foreground
               selectionColor: wizard.accentColor
               clip: true
@@ -793,17 +797,17 @@ Rectangle {
         text: wizard.tr("wizard.firmwareLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           color: wizard.draftFirmware === "bios"
             ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2)
@@ -816,7 +820,7 @@ Rectangle {
             text: wizard.tr("wizard.firmwareBios")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.draftFirmware === "bios" ? wizard.accentColor : wizard.foreground
           }
 
@@ -829,7 +833,7 @@ Rectangle {
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           opacity: wizard.uefiAvailable ? 1.0 : 0.45
           color: wizard.draftFirmware === "uefi"
@@ -843,7 +847,7 @@ Rectangle {
             text: wizard.tr("wizard.firmwareUefi")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.draftFirmware === "uefi" ? wizard.accentColor : wizard.foreground
           }
 
@@ -862,7 +866,7 @@ Rectangle {
         text: wizard.tr("wizard.firmwareUefiMissing")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.warningColor
         wrapMode: Text.WordWrap
       }
@@ -870,7 +874,7 @@ Rectangle {
       // TPM 2.0 toggle
       Rectangle {
         Layout.fillWidth: true
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: wizard.swtpmAvailable ? 1.0 : 0.45
         color: wizard.draftTpm
@@ -887,7 +891,7 @@ Rectangle {
             text: (wizard.draftTpm ? "☑ " : "☐ ") + wizard.tr("wizard.tpmLabel")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.draftTpm ? wizard.accentColor : wizard.foreground
           }
         }
@@ -906,7 +910,7 @@ Rectangle {
         text: wizard.tr("wizard.tpmMissing")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.warningColor
         wrapMode: Text.WordWrap
       }
@@ -917,7 +921,7 @@ Rectangle {
         text: "⚠ " + wizard.tr("wizard.win11OverrideWarn")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.warningColor
         wrapMode: Text.WordWrap
       }
@@ -929,13 +933,13 @@ Rectangle {
     ColumnLayout {
       visible: wizard.step === 2
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Text {
         text: wizard.tr("wizard.poolLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
@@ -945,7 +949,7 @@ Rectangle {
         text: wizard.tr("wizard.noUsablePool")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.urgentColor
         wrapMode: Text.WordWrap
       }
@@ -958,7 +962,7 @@ Rectangle {
           readonly property bool selected: pUuid === wizard.draftPoolUuid
 
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           color: selected
             ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2)
@@ -970,13 +974,13 @@ Rectangle {
             anchors.fill: parent
             anchors.leftMargin: Style.space(8)
             anchors.rightMargin: Style.space(8)
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Text {
               text: String(modelData.name || "")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               font.weight: selected ? Font.DemiBold : Font.Normal
               color: selected ? wizard.accentColor : wizard.foreground
             }
@@ -986,7 +990,7 @@ Rectangle {
               text: String(modelData.targetPath || "")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
               elide: Text.ElideMiddle
             }
@@ -995,7 +999,7 @@ Rectangle {
               text: wizard.formatBytes(modelData.availableBytes)
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
             }
           }
@@ -1020,13 +1024,13 @@ Rectangle {
             text: wizard.tr("wizard.diskSizeLabel")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.secondaryColor
           }
 
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(28)
+            implicitHeight: Style.space(32)
             radius: Style.cornerRadius
             color: Style.normalFill
             border.width: Style.normalBorderWidth
@@ -1039,7 +1043,7 @@ Rectangle {
               anchors.rightMargin: Style.space(8)
               verticalAlignment: TextInput.AlignVCenter
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.foreground
               selectionColor: wizard.accentColor
               clip: true
@@ -1057,13 +1061,13 @@ Rectangle {
             text: wizard.tr("wizard.diskBusLabel")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.secondaryColor
           }
 
           RowLayout {
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Repeater {
               model: ["virtio", "sata", "scsi"]
@@ -1071,7 +1075,7 @@ Rectangle {
                 required property string modelData
                 readonly property bool selected: wizard.draftDiskBus === modelData
                 Layout.fillWidth: true
-                implicitHeight: Style.space(28)
+                implicitHeight: Style.space(32)
                 radius: Style.cornerRadius
                 color: selected
                   ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2)
@@ -1084,7 +1088,7 @@ Rectangle {
                   text: modelData
                   textFormat: Text.PlainText
                   font.family: wizard.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: selected ? wizard.accentColor : wizard.foreground
                 }
 
@@ -1103,17 +1107,17 @@ Rectangle {
         text: wizard.tr("wizard.isoLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(28)
+          implicitHeight: Style.space(32)
           radius: Style.cornerRadius
           color: Style.normalFill
           border.width: Style.normalBorderWidth
@@ -1126,7 +1130,7 @@ Rectangle {
             anchors.rightMargin: Style.space(8)
             verticalAlignment: TextInput.AlignVCenter
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.foreground
             selectionColor: wizard.accentColor
             clip: true
@@ -1139,7 +1143,7 @@ Rectangle {
               text: wizard.tr("wizard.isoPlaceholder")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
               opacity: 0.65
               visible: isoPathInput.text === ""
@@ -1150,7 +1154,7 @@ Rectangle {
         Rectangle {
           visible: wizard.filePickerAvailable
           implicitWidth: isoBrowseLbl.implicitWidth + Style.space(12)
-          implicitHeight: Style.space(28)
+          implicitHeight: Style.space(32)
           radius: Style.cornerRadius
           color: isoBrowseArea.containsMouse ? Style.hoverFill : Style.normalFill
           border.width: Style.normalBorderWidth
@@ -1162,7 +1166,7 @@ Rectangle {
             text: wizard.tr("wizard.isoBrowse")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.foreground
           }
 
@@ -1177,7 +1181,7 @@ Rectangle {
 
         Rectangle {
           implicitWidth: isoCheckLbl.implicitWidth + Style.space(12)
-          implicitHeight: Style.space(28)
+          implicitHeight: Style.space(32)
           radius: Style.cornerRadius
           opacity: wizard.draftIsoPath.indexOf("/") === 0 ? 1.0 : 0.45
           color: isoCheckArea.containsMouse ? Style.hoverFill : Style.normalFill
@@ -1190,7 +1194,7 @@ Rectangle {
             text: wizard.isoDiagLoading ? "…" : wizard.tr("wizard.isoCheck")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.foreground
           }
 
@@ -1225,7 +1229,7 @@ Rectangle {
           }
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: {
             var d = wizard.activeIsoDiag
             if (!d) return wizard.secondaryColor
@@ -1243,7 +1247,7 @@ Rectangle {
             text: "• " + modelData
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.warningColor
             wrapMode: Text.WordWrap
           }
@@ -1254,21 +1258,21 @@ Rectangle {
           delegate: RowLayout {
             required property string modelData
             Layout.fillWidth: true
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Text {
               Layout.fillWidth: true
               text: modelData
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: wizard.secondaryColor
               wrapMode: Text.WordWrap
             }
 
             Rectangle {
               implicitWidth: copyIsoHintLbl.implicitWidth + Style.space(10)
-              implicitHeight: Style.space(20)
+              implicitHeight: Style.space(24)
               radius: Style.cornerRadius
               color: copyIsoHintArea.containsMouse ? Style.hoverFill : "transparent"
               border.width: Style.normalBorderWidth
@@ -1280,7 +1284,7 @@ Rectangle {
                 text: wizard.tr("storage.copyPath")
                 textFormat: Text.PlainText
                 font.family: wizard.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: wizard.secondaryColor
               }
 
@@ -1303,23 +1307,23 @@ Rectangle {
     ColumnLayout {
       visible: wizard.step === 3
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Text {
         text: wizard.tr("wizard.netTypeLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           color: wizard.draftNetType === "network"
             ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2)
@@ -1332,7 +1336,7 @@ Rectangle {
             text: wizard.tr("wizard.netTypeNat")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.draftNetType === "network" ? wizard.accentColor : wizard.foreground
           }
 
@@ -1348,7 +1352,7 @@ Rectangle {
 
         Rectangle {
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           color: wizard.draftNetType === "bridge"
             ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2)
@@ -1361,7 +1365,7 @@ Rectangle {
             text: wizard.tr("wizard.netTypeBridge")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.draftNetType === "bridge" ? wizard.accentColor : wizard.foreground
           }
 
@@ -1380,7 +1384,7 @@ Rectangle {
         text: wizard.tr("wizard.netSourceLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
@@ -1390,7 +1394,7 @@ Rectangle {
         text: wizard.tr("wizard.noNetworks")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.warningColor
       }
 
@@ -1400,7 +1404,7 @@ Rectangle {
         text: wizard.tr("wizard.noBridges")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.warningColor
       }
 
@@ -1413,7 +1417,7 @@ Rectangle {
           readonly property bool isUp: wizard.draftNetType === "network" ? (modelData.active === true) : (modelData.up === true)
 
           Layout.fillWidth: true
-          implicitHeight: Style.space(26)
+          implicitHeight: Style.space(30)
           radius: Style.cornerRadius
           color: selected
             ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2)
@@ -1425,14 +1429,14 @@ Rectangle {
             anchors.fill: parent
             anchors.leftMargin: Style.space(8)
             anchors.rightMargin: Style.space(8)
-            spacing: Style.spacing.xs
+            spacing: Style.spacing.md
 
             Text {
               Layout.fillWidth: true
               text: srcName + (modelData.bridge ? (" (" + String(modelData.bridge) + ")") : "")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               font.weight: selected ? Font.DemiBold : Font.Normal
               color: selected ? wizard.accentColor : wizard.foreground
               elide: Text.ElideRight
@@ -1444,7 +1448,7 @@ Rectangle {
                 : String(modelData.operstate || (isUp ? "up" : "down"))
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: isUp ? wizard.accentColor : wizard.warningColor
             }
           }
@@ -1461,13 +1465,13 @@ Rectangle {
         text: wizard.tr("wizard.nicModelLabel")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Repeater {
           model: ["virtio", "e1000e", "rtl8139"]
@@ -1475,7 +1479,7 @@ Rectangle {
             required property string modelData
             readonly property bool selected: wizard.draftNicModel === modelData
             Layout.fillWidth: true
-            implicitHeight: Style.space(26)
+            implicitHeight: Style.space(30)
             radius: Style.cornerRadius
             color: selected
               ? Qt.rgba(wizard.accentColor.r, wizard.accentColor.g, wizard.accentColor.b, 0.2)
@@ -1488,7 +1492,7 @@ Rectangle {
               text: modelData
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: selected ? wizard.accentColor : wizard.foreground
             }
 
@@ -1508,18 +1512,18 @@ Rectangle {
     ColumnLayout {
       visible: wizard.step === 4
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         Text {
           Layout.fillWidth: true
           text: wizard.trimmedName + " · " + wizard.draftOsVariant
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.bodySmall
+          font.pixelSize: Style.font.subtitle
           font.weight: Font.DemiBold
           color: wizard.foreground
           elide: Text.ElideRight
@@ -1528,7 +1532,7 @@ Rectangle {
         Rectangle {
           visible: !wizard.jobActive
           implicitWidth: revalLbl.implicitWidth + Style.space(12)
-          implicitHeight: Style.space(22)
+          implicitHeight: Style.space(26)
           radius: Style.cornerRadius
           color: revalArea.containsMouse ? Style.hoverFill : "transparent"
           border.width: Style.normalBorderWidth
@@ -1540,7 +1544,7 @@ Rectangle {
             text: wizard.tr("wizard.summaryRevalidate")
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.secondaryColor
           }
 
@@ -1563,7 +1567,7 @@ Rectangle {
           .replace("%4", wizard.draftTpm ? " + TPM 2.0" : "")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
@@ -1575,7 +1579,7 @@ Rectangle {
           .replace("%3", wizard.draftDiskBus)
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
         wrapMode: Text.WordWrap
       }
@@ -1585,7 +1589,7 @@ Rectangle {
         text: wizard.tr("wizard.summaryIso").replace("%1", wizard.draftIsoPath)
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
         wrapMode: Text.WordWrap
       }
@@ -1598,7 +1602,7 @@ Rectangle {
           .replace("%3", wizard.draftNicModel)
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
@@ -1609,7 +1613,7 @@ Rectangle {
         text: wizard.summarySpaceText
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.secondaryColor
       }
 
@@ -1619,7 +1623,7 @@ Rectangle {
         text: wizard.tr("wizard.summaryInspecting")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.accentColor
       }
 
@@ -1629,7 +1633,7 @@ Rectangle {
         text: wizard.createPlanError
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.urgentColor
         wrapMode: Text.WordWrap
       }
@@ -1640,7 +1644,7 @@ Rectangle {
         text: wizard.tr("wizard.mockCreateDisabled")
         textFormat: Text.PlainText
         font.family: wizard.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: wizard.warningColor
         wrapMode: Text.WordWrap
       }
@@ -1655,7 +1659,7 @@ Rectangle {
           text: wizard.tr("wizard.summaryBlockers")
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.weight: Font.DemiBold
           color: wizard.urgentColor
         }
@@ -1668,7 +1672,7 @@ Rectangle {
             text: "• " + modelData
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.urgentColor
             wrapMode: Text.WordWrap
           }
@@ -1685,7 +1689,7 @@ Rectangle {
           text: wizard.tr("wizard.summaryWarnings")
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.weight: Font.DemiBold
           color: wizard.warningColor
         }
@@ -1698,7 +1702,7 @@ Rectangle {
             text: "• " + modelData
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.warningColor
             wrapMode: Text.WordWrap
           }
@@ -1715,7 +1719,7 @@ Rectangle {
           text: wizard.tr("wizard.summaryCommand")
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: wizard.secondaryColor
         }
 
@@ -1739,7 +1743,7 @@ Rectangle {
               : ""
             textFormat: Text.PlainText
             font.family: wizard.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: wizard.secondaryColor
             wrapMode: Text.WrapAnywhere
           }
@@ -1750,12 +1754,12 @@ Rectangle {
     // ---- Navigation footer
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.xs
+      spacing: Style.spacing.md
 
       Rectangle {
         visible: wizard.step > 0 && !wizard.jobActive
         implicitWidth: backLbl.implicitWidth + Style.space(16)
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         color: backArea.containsMouse ? Style.hoverFill : "transparent"
         border.width: Style.normalBorderWidth
@@ -1767,7 +1771,7 @@ Rectangle {
           text: wizard.tr("wizard.back")
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: wizard.foreground
         }
 
@@ -1785,7 +1789,7 @@ Rectangle {
       Rectangle {
         visible: wizard.step < 4 && !wizard.jobActive
         implicitWidth: nextLbl.implicitWidth + Style.space(18)
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: wizard.stepCanAdvance() ? 1.0 : 0.45
         color: wizard.stepCanAdvance()
@@ -1800,7 +1804,7 @@ Rectangle {
           text: wizard.tr("wizard.next")
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.weight: Font.DemiBold
           color: wizard.stepCanAdvance() ? wizard.accentColor : wizard.secondaryColor
         }
@@ -1818,7 +1822,7 @@ Rectangle {
       Rectangle {
         visible: wizard.step === 4 && !wizard.jobActive
         implicitWidth: createLbl.implicitWidth + Style.space(20)
-        implicitHeight: Style.space(26)
+        implicitHeight: Style.space(30)
         radius: Style.cornerRadius
         opacity: wizard.canCommitCreate ? 1.0 : 0.45
         color: wizard.canCommitCreate
@@ -1833,7 +1837,7 @@ Rectangle {
           text: wizard.tr("wizard.createBtn")
           textFormat: Text.PlainText
           font.family: wizard.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.weight: Font.Bold
           color: wizard.canCommitCreate ? wizard.accentColor : wizard.secondaryColor
         }

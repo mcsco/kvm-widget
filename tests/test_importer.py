@@ -1514,8 +1514,8 @@ class ImporterTests(unittest.TestCase):
             )
             (commons_dir / "Style.qml").write_text(
                 "pragma Singleton\nimport QtQuick\nQtObject {\n"
-                "  readonly property QtObject font: QtObject { readonly property string family: 'Sans'; readonly property int title: 16; readonly property int body: 13; readonly property int bodySmall: 12; readonly property int caption: 11; readonly property int iconLarge: 20 }\n"
-                "  readonly property QtObject spacing: QtObject { readonly property int xxs: 2; readonly property int xs: 4; readonly property int sm: 6; readonly property int md: 8; readonly property int lg: 12 }\n"
+                "  readonly property QtObject font: QtObject { readonly property string family: 'Sans'; readonly property int title: 16; readonly property int body: 13; readonly property int bodySmall: 12; readonly property int caption: 11; readonly property int iconLarge: 20; readonly property int subtitle: 14; readonly property int heading: 17; readonly property int display: 26 }\n"
+                "  readonly property QtObject spacing: QtObject { readonly property int xxs: 2; readonly property int xs: 4; readonly property int sm: 6; readonly property int md: 8; readonly property int lg: 12; readonly property int xl: 14; readonly property int xxl: 16; readonly property int rowPaddingX: 12; readonly property int controlPaddingX: 10; readonly property int controlHeight: 28 }\n"
                 "  readonly property real cornerRadius: 6; readonly property int normalBorderWidth: 1; readonly property int selectedBorderWidth: 1\n"
                 "  readonly property color normalFill: '#1a2230'; readonly property color hoverFill: '#243044'; readonly property color selectedFill: '#2a3a54'\n"
                 "  readonly property color normalBorderColor: '#334155'; readonly property color hoverBorderColor: '#64748b'; readonly property color selectedBorderColor: '#55aaff'; readonly property color focusBorderColor: '#55aaff'\n"
@@ -1540,12 +1540,13 @@ class ImporterTests(unittest.TestCase):
                 "import QtQuick\nItem {\n"
                 "  id: kp; property var anchorItem: null; property var owner: null; property var bar: null\n"
                 "  property bool open: true; property bool yielding: false; property bool centerOnBar: false; property var focusTarget: null\n"
+                "  property int padding: 0\n"
                 "  property real maxHeightCap: 730; property real contentWidth: 400; property real contentHeight: 600; property Component content: null\n"
                 "  readonly property var loadedContent: loader.item; readonly property real loadedContentHeight: loader.item ? loader.item.implicitHeight : 0\n"
                 "  function fittedContentWidth(w) { return w }\n"
-                "  function fittedContentHeight(h) { return Math.min(h, maxHeightCap) }\n"
+                "  function fittedContentHeight(h) { return Math.min(h + 2 * padding, maxHeightCap) }\n"
                 "  width: contentWidth; height: contentHeight\n"
-                "  Loader { id: loader; anchors.fill: parent; sourceComponent: kp.content }\n"
+                "  Loader { id: loader; anchors.fill: parent; anchors.margins: kp.padding; sourceComponent: kp.content }\n"
                 "}\n"
             )
             (ui_dir / "PanelKeyCatcher.qml").write_text("import QtQuick\nItem { property bool blocked: false; signal closeRequested(); signal tabRequested(int d) }\n")

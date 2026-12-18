@@ -121,9 +121,9 @@ Then enable **KVM Manager** (`net.cloudadrift.kvm-widget`) on your Omarchy bar v
 - If a clone, VM creation, or OVA/VMDK import fails or is cancelled, destination `.qcow2` images and libvirt domain definitions are intentionally preserved and listed under **Partial artifacts** so existing data is never deleted automatically.
 - Exclusively job-owned staging files are cleaned up automatically only after inode/UID/size/mtime ownership verification; if any staging directory or file was modified externally or could not be removed, its path is reported in `residualStagingDirs` / `cleanupWarnings` for manual inspection and removal.
 
-## Known Scope Boundaries (v0.1.0)
+## Known Scope Boundaries (v0.1.1)
 
-- **Undefine + delete storage** is intentionally disabled (`FEATURE_DISABLED`) in v0.1.0; use **Undefine (keep storage)** and remove disk files manually or via `virt-manager`.
+- **Undefine + delete storage** is disabled (`FEATURE_DISABLED`). Use **Undefine (keep storage)** and remove disk files manually or via `virt-manager`.
 - **Automated existing-VM storage migration** is deferred past v1; create/select a preferred directory pool for new VMs or use **Disk Relink** after moving disk images manually.
 - **Snapshots** support offline internal snapshots on persistent shut-off `qcow2` VMs only.
 - **OVA import** supports single-VMDK appliances only (multi-disk OVAs are rejected cleanly with guidance to extract individual VMDKs).

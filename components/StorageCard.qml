@@ -80,7 +80,7 @@ Rectangle {
     && draftPoolPath.indexOf("/") === 0
 
   Layout.fillWidth: true
-  implicitHeight: col.implicitHeight + Style.space(12)
+  implicitHeight: col.implicitHeight + 2 * Style.spacing.xl
   radius: Style.cornerRadius
   color: Style.normalFill
   border.width: Style.normalBorderWidth
@@ -91,29 +91,29 @@ Rectangle {
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    anchors.leftMargin: Style.spacing.lg
-    anchors.rightMargin: Style.spacing.lg
-    spacing: Style.spacing.sm
+    anchors.leftMargin: Style.spacing.rowPaddingX
+    anchors.rightMargin: Style.spacing.rowPaddingX
+    spacing: Style.spacing.lg
 
     // ---- Collapsible header row
     RowLayout {
       Layout.fillWidth: true
-      spacing: Style.spacing.sm
+      spacing: Style.spacing.lg
 
       Item {
         Layout.fillWidth: true
-        implicitHeight: headerRow.implicitHeight
+        implicitHeight: Math.max(Style.space(24), headerRow.implicitHeight)
 
         RowLayout {
           id: headerRow
           anchors.fill: parent
-          spacing: Style.spacing.sm
+          spacing: Style.spacing.lg
 
           Text {
             text: card.expanded ? "▾" : "▸"
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.subtitle
             color: card.secondaryColor
           }
 
@@ -121,7 +121,7 @@ Rectangle {
             text: "\uf013"
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.subtitle
             color: card.accentColor
           }
 
@@ -129,7 +129,7 @@ Rectangle {
             text: card.tr("storage.title")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            font.pixelSize: Style.font.subtitle
             font.bold: true
             color: card.foreground
           }
@@ -138,7 +138,7 @@ Rectangle {
             text: card.preferredPath !== "" ? card.preferredPath : card.tr("storage.noPool")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: card.secondaryColor
             elide: Text.ElideMiddle
             horizontalAlignment: Text.AlignRight
@@ -155,8 +155,8 @@ Rectangle {
 
       Rectangle {
         visible: card.preferredPath !== ""
-        implicitWidth: Style.space(22)
-        implicitHeight: Style.space(20)
+        implicitWidth: Style.space(24)
+        implicitHeight: Style.space(24)
         radius: Style.cornerRadius
         color: copyPathMouse.containsMouse ? Style.hoverFill : "transparent"
         border.width: Style.normalBorderWidth
@@ -167,7 +167,7 @@ Rectangle {
           text: "\uf0c5"
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: card.foreground
         }
 
@@ -185,12 +185,12 @@ Rectangle {
     ColumnLayout {
       visible: card.expanded
       Layout.fillWidth: true
-      spacing: Style.spacing.sm
+      spacing: Style.spacing.lg
 
       // QEMU service identity + preferred pool capacity
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         Text {
           visible: card.qemuIdentity !== null && card.qemuIdentity !== undefined
@@ -202,7 +202,7 @@ Rectangle {
             : ""
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: card.secondaryColor
           elide: Text.ElideRight
           Layout.fillWidth: true
@@ -223,7 +223,7 @@ Rectangle {
           }
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           font.bold: true
           color: {
             if (!card.activeDiag) return card.secondaryColor
@@ -245,7 +245,7 @@ Rectangle {
           : ""
         textFormat: Text.PlainText
         font.family: card.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: card.secondaryColor
         Layout.fillWidth: true
       }
@@ -266,7 +266,7 @@ Rectangle {
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           anchors.margins: Style.spacing.sm
-          spacing: Style.spacing.xxs
+          spacing: Style.spacing.sm
 
           Repeater {
             model: (card.activeDiag && Array.isArray(card.activeDiag.issues)) ? card.activeDiag.issues : []
@@ -276,7 +276,7 @@ Rectangle {
               textFormat: Text.PlainText
               wrapMode: Text.Wrap
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: (card.activeDiag && card.activeDiag.severity === "error") ? card.urgentColor : card.warningColor
               Layout.fillWidth: true
             }
@@ -287,14 +287,14 @@ Rectangle {
             RowLayout {
               required property var modelData
               Layout.fillWidth: true
-              spacing: Style.spacing.xs
+              spacing: Style.spacing.md
 
               Text {
                 text: String(modelData)
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 font.family: card.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 color: card.secondaryColor
                 Layout.fillWidth: true
               }
@@ -302,7 +302,7 @@ Rectangle {
               Rectangle {
                 visible: String(modelData).indexOf("setfacl") !== -1
                 implicitWidth: copyHintTxt.implicitWidth + Style.space(8)
-                implicitHeight: Style.space(18)
+                implicitHeight: Style.space(22)
                 radius: Style.cornerRadius
                 color: copyHintMouse.containsMouse ? Style.selectedFill : Style.normalFill
                 border.width: Style.normalBorderWidth
@@ -314,7 +314,7 @@ Rectangle {
                   text: card.tr("storage.copyHint")
                   textFormat: Text.PlainText
                   font.family: card.fontFamily
-                  font.pixelSize: Style.font.caption
+                  font.pixelSize: Style.font.bodySmall
                   color: card.foreground
                 }
                 MouseArea {
@@ -337,20 +337,20 @@ Rectangle {
       ColumnLayout {
         visible: Array.isArray(card.pools) && card.pools.length > 0
         Layout.fillWidth: true
-        spacing: Style.spacing.xxs
+        spacing: Style.spacing.sm
 
         Text {
           text: card.tr("storage.preferredLabel")
           textFormat: Text.PlainText
           font.family: card.fontFamily
-          font.pixelSize: Style.font.caption
+          font.pixelSize: Style.font.bodySmall
           color: card.secondaryColor
           Layout.fillWidth: true
         }
 
         Flow {
           Layout.fillWidth: true
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Repeater {
             model: Array.isArray(card.pools) ? card.pools : []
@@ -359,7 +359,7 @@ Rectangle {
               required property var modelData
               readonly property bool isPref: modelData.isPreferred === true
               implicitWidth: poolPillTxt.implicitWidth + Style.space(14)
-              implicitHeight: Style.space(22)
+              implicitHeight: Style.space(26)
               radius: Style.cornerRadius
               color: isPref ? Style.selectedFill : (poolPillMouse.containsMouse ? Style.hoverFill : "transparent")
               border.width: Style.normalBorderWidth
@@ -371,7 +371,7 @@ Rectangle {
                 text: String(modelData.name || "") + (isPref ? " ★" : "")
                 textFormat: Text.PlainText
                 font.family: card.fontFamily
-                font.pixelSize: Style.font.caption
+                font.pixelSize: Style.font.bodySmall
                 font.bold: isPref
                 color: isPref ? card.accentColor : card.foreground
               }
@@ -392,11 +392,11 @@ Rectangle {
       // Create directory pool toggle & inline form
       RowLayout {
         Layout.fillWidth: true
-        spacing: Style.spacing.sm
+        spacing: Style.spacing.lg
 
         Rectangle {
           implicitWidth: newPoolBtnTxt.implicitWidth + Style.space(12)
-          implicitHeight: Style.space(22)
+          implicitHeight: Style.space(26)
           radius: Style.cornerRadius
           color: newPoolBtnMouse.containsMouse ? Style.hoverFill : "transparent"
           border.width: Style.normalBorderWidth
@@ -409,7 +409,7 @@ Rectangle {
             text: card.tr("storage.createToggle")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             font.bold: card.createOpen
             color: card.createOpen ? card.accentColor : card.foreground
           }
@@ -430,24 +430,24 @@ Rectangle {
       ColumnLayout {
         visible: card.createOpen
         Layout.fillWidth: true
-        spacing: Style.spacing.xs
+        spacing: Style.spacing.md
 
         RowLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: card.tr("storage.poolNameLabel")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: card.secondaryColor
             Layout.preferredWidth: Style.space(76)
           }
 
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(24)
+            implicitHeight: Style.space(28)
             radius: Style.cornerRadius
             color: Style.hoverFill
             border.width: Style.normalBorderWidth
@@ -460,7 +460,7 @@ Rectangle {
               anchors.rightMargin: Style.space(6)
               verticalAlignment: TextInput.AlignVCenter
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.foreground
               clip: true
               text: card.draftPoolName
@@ -475,7 +475,7 @@ Rectangle {
               text: card.tr("storage.poolNamePlaceholder")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.secondaryColor
               elide: Text.ElideRight
             }
@@ -484,20 +484,20 @@ Rectangle {
 
         RowLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.xs
+          spacing: Style.spacing.md
 
           Text {
             text: card.tr("storage.poolPathLabel")
             textFormat: Text.PlainText
             font.family: card.fontFamily
-            font.pixelSize: Style.font.caption
+            font.pixelSize: Style.font.bodySmall
             color: card.secondaryColor
             Layout.preferredWidth: Style.space(76)
           }
 
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: Style.space(24)
+            implicitHeight: Style.space(28)
             radius: Style.cornerRadius
             color: Style.hoverFill
             border.width: Style.normalBorderWidth
@@ -510,7 +510,7 @@ Rectangle {
               anchors.rightMargin: Style.space(6)
               verticalAlignment: TextInput.AlignVCenter
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.foreground
               clip: true
               text: card.draftPoolPath
@@ -525,7 +525,7 @@ Rectangle {
               text: card.tr("storage.poolPathPlaceholder")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.secondaryColor
               elide: Text.ElideRight
             }
@@ -534,7 +534,7 @@ Rectangle {
           Rectangle {
             visible: card.filePickerAvailable
             implicitWidth: browseTxt.implicitWidth + Style.space(10)
-            implicitHeight: Style.space(24)
+            implicitHeight: Style.space(28)
             radius: Style.cornerRadius
             color: browseMouse.containsMouse ? Style.selectedFill : Style.normalFill
             border.width: Style.normalBorderWidth
@@ -546,7 +546,7 @@ Rectangle {
               text: card.tr("storage.browseDir")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.foreground
             }
             MouseArea {
@@ -560,7 +560,7 @@ Rectangle {
 
           Rectangle {
             implicitWidth: diagBtnTxt.implicitWidth + Style.space(10)
-            implicitHeight: Style.space(24)
+            implicitHeight: Style.space(28)
             radius: Style.cornerRadius
             color: diagBtnMouse.containsMouse ? Style.selectedFill : Style.normalFill
             border.width: Style.normalBorderWidth
@@ -573,7 +573,7 @@ Rectangle {
               text: card.tr("storage.diagnoseBtn")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.foreground
             }
             MouseArea {
@@ -590,11 +590,11 @@ Rectangle {
         // Option toggles row
         Flow {
           Layout.fillWidth: true
-          spacing: Style.spacing.sm
+          spacing: Style.spacing.lg
 
           Rectangle {
             implicitWidth: mkDirTxt.implicitWidth + Style.space(12)
-            implicitHeight: Style.space(20)
+            implicitHeight: Style.space(24)
             radius: Style.cornerRadius
             color: card.draftCreateDir ? Style.selectedFill : "transparent"
             border.width: Style.normalBorderWidth
@@ -606,7 +606,7 @@ Rectangle {
               text: (card.draftCreateDir ? "☑ " : "☐ ") + card.tr("storage.createIfMissing")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.draftCreateDir ? card.accentColor : card.secondaryColor
             }
             MouseArea {
@@ -618,7 +618,7 @@ Rectangle {
 
           Rectangle {
             implicitWidth: autoPoolTxt.implicitWidth + Style.space(12)
-            implicitHeight: Style.space(20)
+            implicitHeight: Style.space(24)
             radius: Style.cornerRadius
             color: card.draftAutostart ? Style.selectedFill : "transparent"
             border.width: Style.normalBorderWidth
@@ -630,7 +630,7 @@ Rectangle {
               text: (card.draftAutostart ? "☑ " : "☐ ") + card.tr("storage.autostartPool")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.draftAutostart ? card.accentColor : card.secondaryColor
             }
             MouseArea {
@@ -642,7 +642,7 @@ Rectangle {
 
           Rectangle {
             implicitWidth: prefPoolTxt.implicitWidth + Style.space(12)
-            implicitHeight: Style.space(20)
+            implicitHeight: Style.space(24)
             radius: Style.cornerRadius
             color: card.draftSetPreferred ? Style.selectedFill : "transparent"
             border.width: Style.normalBorderWidth
@@ -654,7 +654,7 @@ Rectangle {
               text: (card.draftSetPreferred ? "☑ " : "☐ ") + card.tr("storage.useAsPreferred")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               color: card.draftSetPreferred ? card.accentColor : card.secondaryColor
             }
             MouseArea {
@@ -667,13 +667,13 @@ Rectangle {
 
         RowLayout {
           Layout.fillWidth: true
-          spacing: Style.spacing.sm
+          spacing: Style.spacing.lg
 
           Item { Layout.fillWidth: true }
 
           Rectangle {
             implicitWidth: createSubmitTxt.implicitWidth + Style.space(16)
-            implicitHeight: Style.space(24)
+            implicitHeight: Style.space(28)
             radius: Style.cornerRadius
             color: card.canSubmitCreate ? (createSubmitMouse.containsMouse ? Style.selectedFill : Style.hoverFill) : "transparent"
             border.width: Style.normalBorderWidth
@@ -686,7 +686,7 @@ Rectangle {
               text: card.tr("storage.createBtn")
               textFormat: Text.PlainText
               font.family: card.fontFamily
-              font.pixelSize: Style.font.caption
+              font.pixelSize: Style.font.bodySmall
               font.bold: true
               color: card.canSubmitCreate ? card.accentColor : card.secondaryColor
             }
@@ -715,7 +715,7 @@ Rectangle {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font.family: card.fontFamily
-        font.pixelSize: Style.font.caption
+        font.pixelSize: Style.font.bodySmall
         color: card.secondaryColor
         opacity: 0.85
         Layout.fillWidth: true

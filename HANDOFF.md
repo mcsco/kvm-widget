@@ -1,6 +1,9 @@
 # HANDOFF.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
 ## Current Status
+- **v0.1.1** includes the approved popup layout and refreshed screenshots from the mock inventory. The VM backend and bar indicator are unchanged.
+
+## Previous release
 - **Phase 7 complete.** [KVM Manager v0.1.0](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.0) is published on Forgejo (release 43).
 - The atomic push published `main` and annotated tag `v0.1.0` (`f3a579b`). At publication, anonymous HTTPS lookup confirmed that `HEAD`, `main`, and the peeled tag all resolved to `4d5c8471735c49d6dc4aa54fe8484e8a2ee703a6`.
 - Installation from the public repository, enablement, and panel open/close passed. The installed checkout matched the tagged commit and remained enabled. The release includes five screenshots from the tag.
@@ -33,5 +36,12 @@
 - Automated existing-VM storage migration remains deferred past v1.
 - Interactive GUI file selection inside a live Zenity dialog and Omarchy panel focus restoration after dialog close remain a manual desktop check (`zenity --file-selection` argv launch and cancellation verified on Wayland; `kdialog` not installed on host).
 
+## v0.1.1 popup layout (2026-12-18)
+- Widened the popup to 488 logical pixels with 20 pixels of padding at default scale. Increased text sizes, card spacing and control heights throughout the popup. The collapsed list fits whole cards within its height cap.
+- The first preview clipped the importer's convert-only label. It now wraps. Three Qt tests initially failed because their mock panels lacked padding. The mocks now account for the insets and include the Omarchy font and spacing values used by the popup.
+- All 210 tests passed, including the 768p and 1080p scroll checks. Manifest validation and the Omarchy bar preview passed. Verified the popup on Hyprland with mock inventories of 0, 1, 2, 5, 20 and 50 VMs, plus details, wizard, importer and expanded host sections.
+- Backed up the installed QML and copied the nine updated QML files into the enabled plugin for local testing. A plugin reload still showed the old 400-pixel panel. Restarting the Omarchy shell loaded the 488-pixel layout. Verified the installed files, manifest, live popup screenshot and open/close behavior.
+- The user approved the installed preview. The release includes the same nine QML files.
+
 ## Next Step
-No publication work remains. The outstanding manual desktop check is to select a file in Zenity and verify that keyboard focus returns to the Omarchy panel.
+The outstanding manual desktop check is to select a file in Zenity and verify that keyboard focus returns to the Omarchy panel.
