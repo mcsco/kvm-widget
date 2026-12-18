@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "net.cloudadrift.kvm-widget",
+  "name": "KVM Manager",
+  "version": "0.1.0",
+  "author": "cloudadrift",
+  "license": "GPL-3.0",
+  "description": "Manage local KVM/QEMU virtual machines from the Omarchy bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "KVM Manager",
+    "description": "Monitor and manage local KVM/QEMU virtual machines from the Omarchy bar.",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "mockDomainCount": -1
+    },
+    "schema": [
+      {
+        "key": "mockDomainCount",
+        "type": "integer",
+        "label": "Mock domain count (-1 for live libvirt)",
+        "min": -1,
+        "max": 50,
+        "step": 1,
+        "defaultValue": -1,
+        "description": "Development preview setting. Use -1 for live qemu:///system, or 0, 1, 5, 20, 50 for mock UI datasets."
+      }
+    ]
+  }
+}

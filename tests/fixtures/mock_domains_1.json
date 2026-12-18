@@ -1,0 +1,38 @@
+{
+  "mock": true,
+  "inventoryValid": true,
+  "count": 1,
+  "connection": {
+    "uri": "test:///default",
+    "state": "rw",
+    "canRead": true,
+    "canWrite": true,
+    "libvirtVersion": "mock",
+    "error": null
+  },
+  "primaryNetwork": {
+    "name": "default",
+    "bridge": "virbr0",
+    "active": true
+  },
+  "summary": {
+    "total": 1,
+    "running": 1
+  },
+  "domains": [
+    {
+      "uuid": "8f9231ed-5243-51d0-a071-83f3f36c95d0",
+      "name": "arch-dev",
+      "title": "Arch Linux Dev",
+      "state": "running",
+      "vcpus": 4,
+      "memoryMiB": 4096,
+      "persistent": true,
+      "autostart": true,
+      "firmware": "uefi",
+      "osName": "Arch Linux",
+      "hasGraphics": true,
+      "snapshotCount": 0
+    }
+  ]
+}

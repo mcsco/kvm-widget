@@ -1,0 +1,94 @@
+{
+  "mock": true,
+  "inventoryValid": true,
+  "count": 5,
+  "connection": {
+    "uri": "test:///default",
+    "state": "rw",
+    "canRead": true,
+    "canWrite": true,
+    "libvirtVersion": "mock",
+    "error": null
+  },
+  "primaryNetwork": {
+    "name": "default",
+    "bridge": "virbr0",
+    "active": true
+  },
+  "summary": {
+    "total": 5,
+    "running": 2
+  },
+  "domains": [
+    {
+      "uuid": "8f9231ed-5243-51d0-a071-83f3f36c95d0",
+      "name": "arch-dev",
+      "title": "Arch Linux Dev",
+      "state": "running",
+      "vcpus": 4,
+      "memoryMiB": 4096,
+      "persistent": true,
+      "autostart": true,
+      "firmware": "uefi",
+      "osName": "Arch Linux",
+      "hasGraphics": true,
+      "snapshotCount": 0
+    },
+    {
+      "uuid": "06b0c06f-efd6-5eed-8f36-c15ac2b5c2b7",
+      "name": "debian-lab",
+      "title": "Debian Lab",
+      "state": "shutoff",
+      "vcpus": 2,
+      "memoryMiB": 2048,
+      "persistent": true,
+      "autostart": false,
+      "firmware": "bios",
+      "osName": "Debian 12",
+      "hasGraphics": true,
+      "snapshotCount": 1
+    },
+    {
+      "uuid": "13652d09-38bb-5448-ab00-4991917cf657",
+      "name": "fedora-qa",
+      "title": "Fedora QA",
+      "state": "paused",
+      "vcpus": 4,
+      "memoryMiB": 8192,
+      "persistent": true,
+      "autostart": false,
+      "firmware": "uefi",
+      "osName": "Fedora 41",
+      "hasGraphics": true,
+      "snapshotCount": 2
+    },
+    {
+      "uuid": "d788ca13-da52-5cf8-949f-13573d3e6765",
+      "name": "alpine-edge",
+      "title": "Alpine Minimal",
+      "state": "running",
+      "vcpus": 1,
+      "memoryMiB": 512,
+      "persistent": true,
+      "autostart": true,
+      "firmware": "bios",
+      "osName": null,
+      "hasGraphics": false,
+      "snapshotCount": 3
+    },
+    {
+      "uuid": "67e5e301-bda2-55bc-ad25-0626398a6f56",
+      "name": "win11-test",
+      "title": "Windows 11 Evaluation",
+      "state": "shutoff",
+      "vcpus": 4,
+      "memoryMiB": 8192,
+      "persistent": true,
+      "autostart": false,
+      "firmware": "uefi",
+      "osName": "Windows 11",
+      "hasGraphics": true,
+      "snapshotCount": 0
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "mock": true,
+  "inventoryValid": true,
+  "count": 0,
+  "connection": {
+    "uri": "test:///default",
+    "state": "rw",
+    "canRead": true,
+    "canWrite": true,
+    "libvirtVersion": "mock",
+    "error": null
+  },
+  "primaryNetwork": {
+    "name": "default",
+    "bridge": "virbr0",
+    "active": true
+  },
+  "summary": {
+    "total": 0,
+    "running": 0
+  },
+  "domains": []
+}
