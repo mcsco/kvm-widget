@@ -198,7 +198,6 @@ Rectangle {
             ? card.tr("storage.qemuIdentity")
                 .arg(String(card.qemuIdentity.user || "qemu"))
                 .arg(String(card.qemuIdentity.group || "kvm"))
-                .arg(String(card.qemuIdentity.source || "default"))
             : ""
           textFormat: Text.PlainText
           font.family: card.fontFamily

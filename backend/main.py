@@ -71,6 +71,7 @@ from backend.snapshots import (
 )
 from backend.storage import (
     create_directory_pool,
+    diagnose_pool_path,
     diagnose_storage_path,
     list_pool_volumes,
     list_storage_pools,
@@ -902,6 +903,11 @@ def handle_request(
                 op_timeout,
                 operation=action,
             )
+            return ok_response(result, request_id=req_id)
+
+        if action == "storage_diagnose_pool_path":
+            path = params.get("path")
+            result = run_with_timeout(lambda: diagnose_pool_path(path), op_timeout, operation=action)
             return ok_response(result, request_id=req_id)
 
         if action == "storage_diagnose_path":

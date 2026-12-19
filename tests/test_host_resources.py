@@ -476,6 +476,77 @@ class HostStorageTests(unittest.TestCase):
             started = stor_mod.start_storage_pool(TEST_URI, pool_uuid)
             self.assertTrue(started["pool"]["active"])
 
+    def test_managed_pool_only_requires_qemu_traversal(self) -> None:
+        qemu = {"user": "libvirt-qemu", "uid": 65530, "gids": [65530], "confirmed": True}
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(stor_mod, "detect_qemu_identity", return_value=qemu):
+            root = Path(td)
+            root.chmod(0o711)
+            target = root / "VM Images"
+            target.mkdir()
+            target.chmod(0o711)
+            created = stor_mod.create_directory_pool(TEST_URI, name="traverse-pool", path=str(target))
+            self._created_pools.append("traverse-pool")
+            listed = stor_mod.list_storage_pools(TEST_URI, settings_path=root / "settings.json")
+            pool = next(p for p in listed["pools"] if p["uuid"] == created["pool"]["uuid"])
+            for diag in (created["diagnostics"], pool["diagnostics"]):
+                self.assertEqual(diag["severity"], "ok", diag)
+                self.assertTrue(diag["accessibleByQemu"])
+                self.assertEqual(diag["issues"], [])
+                self.assertEqual(diag["recommendations"], [])
+
+            def inspect_pool() -> dict[str, Any]:
+                response = handle_request(
+                    {"action": "storage_diagnose_pool_path", "params": {"path": str(target)}},
+                    default_uri=TEST_URI, allow_test_uri=True,
+                )
+                self.assertTrue(response["ok"], response)
+                return response["data"]
+
+            self.assertEqual(inspect_pool()["severity"], "ok")
+            for write in (False, True):
+                direct = stor_mod.diagnose_storage_path(str(target), qemu_identity=qemu, require_write=write)
+                self.assertFalse(direct["accessibleByQemu"])
+
+            for blocked in (target, root):
+                blocked.chmod(0o700)
+                diag = inspect_pool()
+                self.assertEqual(diag["severity"], "warning")
+                self.assertEqual(diag["traversalBlockedAt"], [str(blocked.resolve())])
+                hints = [hint for hint in diag["recommendations"] if "setfacl" in hint]
+                self.assertEqual(len(hints), 1)
+                self.assertIn("u:libvirt-qemu:x ", hints[0])
+                self.assertEqual(hints[0].count("setfacl"), 1)
+                self.assertEqual(stat.S_IMODE(blocked.stat().st_mode), 0o700)
+                blocked.chmod(0o711)
+
+    def test_managed_pool_acl_mask_and_inferred_identity(self) -> None:
+        qemu = {"user": "libvirt-qemu", "uid": 65530, "gids": [65530], "confirmed": False}
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td)
+            target.chmod(0o775)
+            acl = {"owner": 7, "owningGroup": 5, "other": 5, "mask": 7, "namedUsers": {65531: 7}, "namedGroups": {}}
+            with (
+                mock.patch.object(stor_mod, "_has_posix_acl_xattr", side_effect=lambda p: p == str(target.resolve())),
+                mock.patch.object(stor_mod, "_parse_numeric_posix_acl", return_value=acl) as read_acl,
+            ):
+                diag = stor_mod.diagnose_pool_path(td, qemu_identity=qemu)
+                self.assertEqual(diag["severity"], "ok", diag)
+                self.assertEqual(diag["accessCertainty"], "inferred")
+                self.assertEqual(diag["recommendations"], [])
+                acl["namedUsers"][65530] = 7
+                self.assertEqual(stor_mod.diagnose_pool_path(td, qemu_identity=qemu)["severity"], "ok")
+                acl["mask"] = 6
+                denied = stor_mod.diagnose_pool_path(td, qemu_identity=qemu)
+                self.assertFalse(denied["accessibleByQemu"])
+                self.assertEqual(denied["severity"], "warning")
+                self.assertFalse(any("setfacl" in hint for hint in denied["recommendations"]))
+                qemu["confirmed"] = True
+                read_acl.return_value = None
+                uncertain = stor_mod.diagnose_pool_path(td, qemu_identity=qemu)
+                self.assertEqual(uncertain["accessCertainty"], "uncertain")
+                self.assertFalse(uncertain["accessibleByQemu"])
+                self.assertFalse(any("setfacl" in hint for hint in uncertain["recommendations"]))
+
     def test_qemu_identity_detection_and_readonly_permission_diagnostics(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

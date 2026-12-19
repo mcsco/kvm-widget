@@ -69,7 +69,7 @@ from backend.storage import (
     _lookup_pool_by_uuid,
     _parse_pool_xml_meta,
     detect_qemu_identity,
-    diagnose_storage_path,
+    diagnose_pool_path,
 )
 from backend.job_deadline import JobDeadline
 from backend.validation import (
@@ -769,7 +769,7 @@ def inspect_import_plan(
                     blockers.append(f"Unable to check free space in '{dest_dir_canon}': {exc}")
 
                 if not convert_only:
-                    pool_diag = diagnose_storage_path(dest_dir_canon, qemu_identity=qemu_id, require_write=True)
+                    pool_diag = diagnose_pool_path(dest_dir_canon, qemu_identity=qemu_id)
                     if not pool_diag["accessibleByQemu"]:
                         if pool_diag["accessCertainty"] == "confirmed":
                             blockers.extend(pool_diag["issues"])

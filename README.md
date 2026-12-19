@@ -111,8 +111,9 @@ Then enable **KVM Manager** (`net.cloudadrift.kvm-widget`) on your Omarchy bar v
 - While the daemon is unreachable, the widget preserves the last-known VM inventory with a stale banner and disables mutations until connectivity recovers.
 
 ### Inaccessible storage pool or ISO path
-- QEMU runs under its service account (commonly `libvirt-qemu` or `nobody`, configured in `/etc/libvirt/qemu.conf`) and requires execute (`+x`) traversal on every ancestor directory plus read/write access on pool directories and read access on ISOs.
-- The **Image Storage** card and **New VM Wizard** run read-only POSIX.1e ACL diagnostics and display copyable `setfacl` commands when access is blocked (the plugin never runs `chmod` on `/home`).
+- **Traversal OK** means the QEMU account can follow the directory path to a managed disk. **Inferred** means the widget used a system default for the account. The check covers the pool and its parents. Each disk still needs appropriate file permissions, which [libvirt can manage](https://libvirt.org/drvqemu.html#file-ownership).
+- QEMU does not need directory write access just to use an existing disk. The wizard checks ISO readability separately. Imports also check whether your login account can write the converted image.
+- If an older version suggested a QEMU write grant, inspect the current ACL with `getfacl -p /var/lib/libvirt/images` before making changes. An entry for your login account is separate from one for QEMU. The widget never changes permissions or removes existing ACL entries.
 
 ### Missing optional tools
 - Open **Environment & Connection** at the bottom of the panel to see which host binaries (`virt-viewer`, `virt-install`, `virt-clone`, `qemu-img`, `osinfo-query`, `zenity`, `kdialog`, `virt-manager`) are detected and install any missing Arch packages (`virt-viewer`, `virt-install`, `libosinfo`, `edk2-ovmf`, `swtpm`, `zenity`, `wl-clipboard`).
@@ -120,6 +121,11 @@ Then enable **KVM Manager** (`net.cloudadrift.kvm-widget`) on your Omarchy bar v
 ### Preserved partial artifacts or residual staging directories
 - If a clone, VM creation, or OVA/VMDK import fails or is cancelled, destination `.qcow2` images and libvirt domain definitions are intentionally preserved and listed under **Partial artifacts** so existing data is never deleted automatically.
 - Exclusively job-owned staging files are cleaned up automatically only after inode/UID/size/mtime ownership verification; if any staging directory or file was modified externally or could not be removed, its path is reported in `residualStagingDirs` / `cleanupWarnings` for manual inspection and removal.
+
+## v0.1.3 release notes
+
+- Fixed a false QEMU permission warning in **Image Storage** and incorrect blocks during VM creation and import. Directory pools now check traversal, including execute-only paths.
+- The storage card shows which directory blocks traversal. It withholds copyable ACL changes when the QEMU account is inferred or permissions cannot be verified.
 
 ## v0.1.2 release notes
 
@@ -132,7 +138,7 @@ Then enable **KVM Manager** (`net.cloudadrift.kvm-widget`) on your Omarchy bar v
 - The wizard and importer recognize equivalent paths containing repeated slashes or `./`, including during ISO checks. Spaces in file and directory names remain significant.
 - OS search distinguishes an empty result from an unavailable catalog. Clear the search to restore the default choices. Windows installation warnings now use the translation catalog.
 
-## Known Scope Boundaries (v0.1.2)
+## Known Scope Boundaries
 
 - **Undefine + delete storage** is disabled (`FEATURE_DISABLED`). Use **Undefine (keep storage)** and remove disk files manually or via `virt-manager`.
 - **Automated existing-VM storage migration** is deferred past v1; create/select a preferred directory pool for new VMs or use **Disk Relink** after moving disk images manually.

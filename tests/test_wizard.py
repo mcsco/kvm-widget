@@ -282,6 +282,18 @@ class WizardBackendTests(unittest.TestCase):
             pool_uuid = self._define_dir_pool("wiz-valid-pool", pool_dir, active=True)
 
             spec = self._base_spec(pool_uuid=pool_uuid, iso_path=str(iso_file), name="arch-new-01")
+            with (
+                mock.patch.object(wiz_mod, "detect_qemu_identity", return_value=_make_confirmed_qemu_id(65530, 65530)),
+                _patch_virt_install_which(),
+            ):
+                managed = wiz_mod.inspect_create_vm_plan(TEST_URI, spec)
+                self.assertTrue(managed["canProceed"], managed["blockers"])
+                self.assertEqual(managed["poolDiagnostics"]["severity"], "ok")
+                pool_dir.chmod(0o700)
+                blocked = wiz_mod.inspect_create_vm_plan(TEST_URI, spec)
+                self.assertFalse(blocked["canProceed"])
+                self.assertIn(str(pool_dir.resolve()), blocked["poolDiagnostics"]["traversalBlockedAt"])
+                pool_dir.chmod(0o755)
             with self.assertRaisesRegex(BackendError, "ubutnu24.04"):
                 wiz_mod.inspect_create_vm_plan(TEST_URI, dict(spec, osVariant="ubutnu24.04"))
             self.assertFalse(list(pool_dir.iterdir()))

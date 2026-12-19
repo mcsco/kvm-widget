@@ -1,7 +1,13 @@
 # HANDOFF.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
 ## Current Status
-- **[KVM Manager v0.1.2](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.2) is published on Forgejo** (release 50). The installed plugin remains at v0.1.1. See [TASKS.md](TASKS.md) for validation and remaining work.
+- **v0.1.3 is a local bugfix.** [KVM Manager v0.1.2](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.2) remains published on Forgejo (release 50) and installed. See [TASKS.md](TASKS.md) for validation and remaining work.
+
+### Directory pool permissions — v0.1.3 (2026-12-18)
+
+- Reproduced a false warning on a traversable directory and blocked VM creation and import plans with a confirmed QEMU account. Pool diagnostics now check traversal through the full path. Direct directory access, ISO readability and import destination writes retain separate checks.
+- The first mock preview clipped the service account. Shortened the label and verified both the full account and the blocked parent warning on Hyprland. The read-only host check reported successful pool traversal with no ACL suggestion. No host permissions, live VMs or installed files changed.
+- All 222 tests passed with resource warnings treated as errors on a host supporting extended ACLs. Manifest validation, the 56×26 bar preview and `git diff --check` passed.
 
 ### Publication — v0.1.2 (2026-12-18)
 
@@ -84,4 +90,4 @@
 - The user approved the installed preview. The release includes the same nine QML files.
 
 ## Next Step
-Begin Milestone 4 for v0.2.0 with CI and runtime integration coverage.
+Verify the packaged v0.1.3 checkout before tagging and publication. Milestone 4 for v0.2.0 starts with CI and runtime integration coverage.

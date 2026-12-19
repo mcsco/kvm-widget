@@ -175,7 +175,7 @@ Omarchy Shell (Quickshell / QML)
   1. **Create a storage pool** (directory-based initially, validated path & name).
   2. **Select the preferred pool** for future VM creation/imports.
   3. **Migrate existing VM storage** (deferred past v1; documented recovery workflow: preflight → affected domains/disks → destination capacity & permissions → copy → verify → update domain XML → verify VM access → explicit opt-in source cleanup).
-- **Permissions**: No automatic `chmod 755`/`711` on `/home`. Detect the actual QEMU service identity from libvirt config, diagnose access issues explicitly, prefer dedicated storage directories or targeted ACLs, and provide clear admin instructions where elevated host configuration is needed.
+- **Permissions** — Check QEMU traversal on the managed pool directory and its parents. Check ISO readability and the importing user's destination write access separately. Report inferred identities and uncertain ACLs. Only suggest targeted pool ACL changes for confirmed denials. Never change existing host permissions.
 - **Networking**: Dynamic discovery of libvirt networks and host bridges; pre-stop impact check listing affected running domains.
 
 ### New VM Wizard (5 Steps)

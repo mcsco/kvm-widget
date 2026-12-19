@@ -758,7 +758,7 @@ BarWidget {
   function diagnoseStoragePath(pathStr) {
     var p = String(pathStr || "")
     if (p === "" || isMockMode) return
-    _runHostAux("diagnose", p, "storage_diagnose_path", { path: p, requireWrite: true })
+    _runHostAux("diagnose", p, "storage_diagnose_pool_path", { path: p })
   }
 
   function clearNetworkStopPlan() {

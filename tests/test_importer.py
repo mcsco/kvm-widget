@@ -388,6 +388,22 @@ class ImporterTests(unittest.TestCase):
                 "nicModel": "virtio",
             }
 
+            with mock.patch.object(imp_mod, "detect_qemu_identity", return_value=_make_confirmed_qemu_id(65530, 65530)):
+                managed = imp_mod.inspect_import_plan(TEST_URI, spec)
+                self.assertTrue(managed["canProceed"], managed["blockers"])
+                self.assertEqual(managed["poolDiagnostics"]["severity"], "ok")
+                real_access = os.access
+
+                def deny_pool_write(path: str, mode: int) -> bool:
+                    if path == str(pool_dir.resolve()) and mode & os.W_OK:
+                        return False
+                    return real_access(path, mode)
+
+                with mock.patch.object(imp_mod.os, "access", side_effect=deny_pool_write):
+                    blocked = imp_mod.inspect_import_plan(TEST_URI, spec)
+                    self.assertFalse(blocked["canProceed"])
+                    self.assertTrue(any("not writable by the current user" in b for b in blocked["blockers"]))
+
             with mock.patch.object(imp_mod, "detect_qemu_identity", return_value=qemu_id):
                 with self.assertRaisesRegex(BackendError, "ubutnu24.04"):
                     imp_mod.inspect_import_plan(TEST_URI, dict(spec, osVariant="ubutnu24.04"))

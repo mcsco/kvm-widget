@@ -433,6 +433,20 @@ def diagnose_storage_path(
     """Diagnose local directory accessibility for the QEMU service user without modifying permissions."""
     if not isinstance(require_write, bool):
         raise BackendError("INVALID_PARAM", "Parameter 'requireWrite' must be a boolean.")
+    required_bits = os.R_OK | os.X_OK
+    if require_write:
+        required_bits |= os.W_OK
+    return _diagnose_directory(path_str, qemu_identity, required_bits=required_bits)
+
+
+def diagnose_pool_path(path_str: Any, *, qemu_identity: dict[str, Any] | None = None) -> dict[str, Any]:
+    """QEMU searches the path to a managed volume. The disk creator checks its own write access."""
+    return _diagnose_directory(path_str, qemu_identity, required_bits=os.X_OK)
+
+
+def _diagnose_directory(
+    path_str: Any, qemu_identity: dict[str, Any] | None, *, required_bits: int
+) -> dict[str, Any]:
     clean_path = validate_path(path_str, must_be_absolute=True)
     qemu_id = qemu_identity if qemu_identity is not None else detect_qemu_identity()
     qemu_user = str(qemu_id.get("user") or "qemu")
@@ -492,11 +506,12 @@ def diagnose_storage_path(
                 f"Parent directory '{anc_str}' (mode {mode_oct}) blocks traversal (+x) for QEMU user '{qemu_user}'."
             )
 
+    traversal_only = required_bits == os.X_OK
+    target_denied = False
     if is_dir:
         try:
             tst = os.stat(canonical)
-            req_bits = 7 if require_write else 5
-            granted, certain = _evaluate_identity_access(canonical, tst, qemu_id, req_bits)
+            granted, certain = _evaluate_identity_access(canonical, tst, qemu_id, required_bits)
             if not certain:
                 accessible_by_qemu = False
                 access_uncertain = True
@@ -505,8 +520,13 @@ def diagnose_storage_path(
                 )
             elif not granted:
                 accessible_by_qemu = False
+                target_denied = True
+                if traversal_only:
+                    traversal_blocked.append(canonical)
+                    needed_desc = "traversal (+x)"
+                else:
+                    needed_desc = "read/write/traverse (rwx)" if required_bits & os.W_OK else "read/traverse (rx)"
                 mode_oct = oct(stat.S_IMODE(tst.st_mode))[2:]
-                needed_desc = "read/write/traverse (rwx)" if require_write else "read/traverse (rx)"
                 issues.append(
                     f"Target directory '{canonical}' (mode {mode_oct}) does not grant {needed_desc} to QEMU user '{qemu_user}' (group '{qemu_group}')."
                 )
@@ -520,7 +540,7 @@ def diagnose_storage_path(
             recommendations.append(
                 "Prefer a dedicated storage directory outside /home (for example /var/lib/libvirt/images or a dedicated mount) rather than loosening home directory permissions."
             )
-        if traversal_blocked:
+        if traversal_blocked and identity_confirmed and not access_uncertain:
             acl_anc = " && ".join(
                 shlex.join(["setfacl", "-m", f"u:{qemu_user}:x", p])
                 for p in traversal_blocked
@@ -528,14 +548,14 @@ def diagnose_storage_path(
             recommendations.append(
                 f"If this location is intentional, grant minimal targeted traversal ACLs manually: {acl_anc}"
             )
-        if is_dir:
-            perms_flag = "rwx" if require_write else "rx"
+        if target_denied and not traversal_only and identity_confirmed and not access_uncertain:
+            perms_flag = "rwx" if required_bits & os.W_OK else "rx"
             target_cmd = shlex.join(["setfacl", "-m", f"u:{qemu_user}:{perms_flag}", canonical])
             recommendations.append(
                 f"Grant QEMU directory access manually via ACL or group ownership: {target_cmd}"
             )
 
-    if not identity_confirmed:
+    if not identity_confirmed and not accessible_by_qemu:
         recommendations.append(
             f"QEMU service identity '{qemu_user}:{qemu_group}' was inferred from system defaults rather than /etc/libvirt/qemu.conf; verify your host libvirt QEMU configuration if access fails."
         )
@@ -663,7 +683,7 @@ def _serialize_pool(
     diagnostics: dict[str, Any] | None = None
     if pool_type == "dir" and target_path:
         try:
-            diagnostics = diagnose_storage_path(target_path, qemu_identity=qemu_id, require_write=True)
+            diagnostics = diagnose_pool_path(target_path, qemu_identity=qemu_id)
         except BackendError:
             diagnostics = None
 
@@ -966,7 +986,7 @@ def create_directory_pool(
 
     canon_path = os.path.realpath(clean_path)
     qemu_id = detect_qemu_identity(qemu_conf_path=qemu_conf_path)
-    diagnostics = diagnose_storage_path(canon_path, qemu_identity=qemu_id, require_write=True)
+    diagnostics = diagnose_pool_path(canon_path, qemu_identity=qemu_id)
 
     conn, _state, last_error = open_connection(uri, require_write=True)
     if conn is None:
