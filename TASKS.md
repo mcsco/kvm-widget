@@ -2,13 +2,13 @@
 
 ## Current work
 
-v0.1.3 fixes managed storage diagnostics locally. [v0.1.2](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.2) remains published and installed.
+[v0.1.3](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.3) is published and installed. Milestone 4 targets v0.2.0.
 
 ### v0.1.3 — Directory pool permissions
 
 - [x] Check QEMU traversal in the pool list, new pool checks, VM wizard and importer. Preserve separate direct access, ISO and import write checks.
 - [x] Cover execute-only directories, blocked parents and targets, masked ACLs, inferred accounts and unknown permissions. Inspect healthy and blocked storage cards on Hyprland.
-- [ ] Verify a packaged checkout before publication.
+- [x] Verify the packaged checkout, publish the annotated tag and release, verify all seven downloads and update the installed plugin.
 
 ### Milestone 1 — Data integrity
 
@@ -42,7 +42,7 @@ v0.1.3 fixes managed storage diagnostics locally. [v0.1.2](https://git.cloudadri
 
 ## Validation Status
 
-The v0.1.3 preview used mock VMs and a read-only pool path check. Public downloads, installed plugin and live QEMU results below are from earlier release checks.
+The v0.1.3 checks covered the source archive, public downloads, installed plugin and read-only pool diagnostics. Live QEMU lifecycle results below are from earlier release checks.
 
 | Check | Command | Status | Last Verified |
 |---|---|---|---|
@@ -50,6 +50,7 @@ The v0.1.3 preview used mock VMs and a read-only pool path check. Public downloa
 | Host virtualization CLI binaries | `command -v virsh virt-install ...` | Passed (all present; `zenity` & `qemu-img` ready) | 2026-12-17 |
 | Standard automated test suite | `python3 -W error::ResourceWarning -m unittest discover -s tests -v` | Passed (222/222 tests on the ACL-capable host, zero `ResourceWarning`) | 2026-12-18 |
 | v0.1.3 directory diagnostic | Read-only backend checks and isolated Hyprland popup | Passed (traversable pool, blocked parent, complete account label) | 2026-12-18 |
+| v0.1.3 release and local installation | Public HTTPS clone, download comparison, Omarchy update and shell IPC | Passed (63 files, 7 downloads, installed and enabled at `87b14b3`) | 2026-12-18 |
 | Source package | `git archive` and SHA-256 verification | Passed (63 files, executable converter, mock inventory and manifest) | 2026-12-18 |
 | Public v0.1.2 checkout and downloads | Anonymous HTTPS clone, manifest validation and byte comparison | Passed (63 files and 7 downloads). The tagged ISO test had one host-only mock error. All 220 tests passed on the ACL-capable host after the test fix on `main`. | 2026-12-18 |
 | Isolated plugin lifecycle | Omarchy CLI with a temporary home and offscreen plugin registry | Passed (add, enable, mock inventory, disable and remove) | 2026-12-18 |

@@ -1,7 +1,13 @@
 # HANDOFF.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
 ## Current Status
-- **v0.1.3 is a local bugfix.** [KVM Manager v0.1.2](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.2) remains published on Forgejo (release 50) and installed. See [TASKS.md](TASKS.md) for validation and remaining work.
+- **[KVM Manager v0.1.3](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.3) is published on Forgejo (release 51) and installed.** See [TASKS.md](TASKS.md) for validation and remaining work.
+
+### Publication and installation — v0.1.3 (2026-12-18)
+
+- All 222 tests passed from the extracted archive with extended ACL support. Verified the manifest, 56×26 mock bar preview, archive checksum, executable flags and all 63 files.
+- Pushed `main` and annotated tag `v0.1.3` atomically. The public checkout matched the archive at `87b14b3`. Verified the latest release page and all seven public downloads byte for byte.
+- Omarchy updated the installed plugin to a clean checkout of `87b14b3`. Manifest validation passed and the enabled widget registered with the running shell. The installed backend reported successful traversal of the default pool with an inferred identity, no issues and no ACL suggestions. No host permissions were changed.
 
 ### Directory pool permissions — v0.1.3 (2026-12-18)
 
@@ -90,4 +96,4 @@
 - The user approved the installed preview. The release includes the same nine QML files.
 
 ## Next Step
-Verify the packaged v0.1.3 checkout before tagging and publication. Milestone 4 for v0.2.0 starts with CI and runtime integration coverage.
+Begin Milestone 4 for v0.2.0 with CI and runtime integration coverage.
