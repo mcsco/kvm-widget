@@ -945,9 +945,14 @@ class WizardBackendTests(unittest.TestCase):
                 if setfacl:
                     r = subprocess.run([setfacl, "-m", "u:65531:r--", str(iso_file)], capture_output=True, text=True)
                     if r.returncode == 0:
+                        real_which = shutil.which
+
+                        def without_getfacl(name: str, *args: Any, **kwargs: Any) -> str | None:
+                            return None if name == "getfacl" else real_which(name, *args, **kwargs)
+
                         with (
                             mock.patch.object(wiz_mod, "detect_qemu_identity", return_value=inferred_qemu),
-                            mock.patch.object(stor_mod.shutil, "which", return_value=None),
+                            mock.patch.object(stor_mod.shutil, "which", side_effect=without_getfacl),
                             _patch_virt_install_which(),
                         ):
                             plan_unc = wiz_mod.inspect_create_vm_plan(TEST_URI, spec)

@@ -1,7 +1,13 @@
 # HANDOFF.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
 ## Current Status
-- **v0.1.2 is prepared and verified locally.** The installed and published version remains v0.1.1. See [TASKS.md](TASKS.md) for validation and remaining work.
+- **[KVM Manager v0.1.2](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.2) is published on Forgejo** (release 50). The installed plugin remains at v0.1.1. See [TASKS.md](TASKS.md) for validation and remaining work.
+
+### Publication — v0.1.2 (2026-12-18)
+
+- Pushed `main` and annotated tag `v0.1.2` atomically. Public HTTPS resolved the tag to `4963dd0`. All 63 files in the clean public checkout matched the verified archive and the manifest passed validation.
+- Verified the public release page, latest release status and all seven downloads byte for byte, including the five screenshots, source archive and SHA-256 checksum.
+- All 220 tests passed in the sandbox from the public tag. The sandbox rejected the extended ACL fixture, so the test skipped that branch. On the host, one test failed because it hid `osinfo-query` while simulating a missing `getfacl`. The follow-up on `main` limits the mock to `getfacl`. The focused test and all 220 tests passed on the host with extended ACLs enabled. The tagged application code is unchanged.
 
 ### Release preparation — v0.1.2 (2026-12-18)
 
@@ -32,12 +38,12 @@
 - The original code missed writable LUNs and floppies and allowed a delayed plan to appear under a different VM. Regression tests exercise both failures. The first full run exposed a mock setup error in the post-create test. After fixing the fixture, all 213 tests passed with resource warnings treated as errors.
 - Manifest validation and the 56×26 mock bar preview passed. Checked matching and stale confirmations offscreen, then captured a matching confirmation in an isolated Qt window on Hyprland. The popup used mock data and shell components. No production VM operations or installed plugin changes were made.
 
-## Latest release
+## v0.1.1 release
 - [KVM Manager v0.1.1](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.1) is published on Forgejo (release 49). It includes the approved popup layout and refreshed mock screenshots. The VM backend and bar indicator are unchanged.
 - Pushed `main` and annotated tag `v0.1.1` atomically. Verified commit `66c2944` over public HTTPS and checked all five release downloads against the tagged files.
 - The installed preview matched the release QML. Omarchy updated the enabled plugin to a clean checkout of `v0.1.1`. Manifest validation passed and the live 488-pixel popup opened and closed successfully.
 
-## Previous release
+## v0.1.0 release
 - **Phase 7 complete.** [KVM Manager v0.1.0](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.0) is published on Forgejo (release 43).
 - The atomic push published `main` and annotated tag `v0.1.0` (`f3a579b`). At publication, anonymous HTTPS lookup confirmed that `HEAD`, `main`, and the peeled tag all resolved to `4d5c8471735c49d6dc4aa54fe8484e8a2ee703a6`.
 - Installation from the public repository, enablement, and panel open/close passed. The installed checkout matched the tagged commit and remained enabled. The release includes five screenshots from the tag.
@@ -78,4 +84,4 @@
 - The user approved the installed preview. The release includes the same nine QML files.
 
 ## Next Step
-Once publication is approved, tag the verified commit as `v0.1.2`, publish it on Forgejo and verify the public checkout and release assets. Milestone 4 targets v0.2.0.
+Begin Milestone 4 for v0.2.0 with CI and runtime integration coverage.

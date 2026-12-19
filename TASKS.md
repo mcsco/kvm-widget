@@ -2,7 +2,7 @@
 
 ## Current work
 
-v0.1.2 is prepared and verified locally. v0.1.1 remains the published release.
+[v0.1.2](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.2) is published. Milestone 4 targets v0.2.0.
 
 ### Milestone 1 — Data integrity
 
@@ -28,7 +28,7 @@ v0.1.2 is prepared and verified locally. v0.1.1 remains the published release.
 
 - [x] Update the manifest and README, include `backend/job_deadline.py` and verify the source archive against Git.
 - [x] Run the suite, validate the manifest and preview the bar and popup from a clean checkout. Exercise installation and removal in a temporary home.
-- [ ] Tag and publish v0.1.2 after approval, then verify the public checkout and release assets.
+- [x] Tag and publish v0.1.2, then verify the public checkout and all seven release assets.
 
 ### Milestone 4 — Maintainability (v0.2.0)
 
@@ -44,6 +44,7 @@ The v0.1.2 checks used a clean local checkout and mock VMs for the desktop previ
 | Host virtualization CLI binaries | `command -v virsh virt-install ...` | Passed (all present; `zenity` & `qemu-img` ready) | 2026-12-17 |
 | Standard automated test suite | `python3 -W error::ResourceWarning -m unittest discover -s tests -v` | Passed (220/220 tests, zero `ResourceWarning`) | 2026-12-18 |
 | Source package | `git archive` and SHA-256 verification | Passed (63 files, executable converter, mock inventory and manifest) | 2026-12-18 |
+| Public v0.1.2 checkout and downloads | Anonymous HTTPS clone, manifest validation and byte comparison | Passed (63 files and 7 downloads). The tagged ISO test had one host-only mock error. All 220 tests passed on the ACL-capable host after the test fix on `main`. | 2026-12-18 |
 | Isolated plugin lifecycle | Omarchy CLI with a temporary home and offscreen plugin registry | Passed (add, enable, mock inventory, disable and remove) | 2026-12-18 |
 | Isolated live popup | Quickshell on Hyprland with mock VMs and Zenity 4.2.2 | Passed (counts, Undefine preview, OS search states, Windows warnings, file selection and focus return) | 2026-12-18 |
 | Concurrent panel reads | Quickshell with delayed helpers and a separate mock backend smoke check | Passed (wizard and expanded drawer) | 2026-12-18 |
