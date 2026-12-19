@@ -14,7 +14,7 @@ import backend.details as details_mod
 import backend.domains as domains_mod
 import backend.snapshots as snapshots_mod
 from backend.main import handle_request
-from backend.validation import PRODUCTION_URI, TEST_URI
+from backend.validation import BackendError, PRODUCTION_URI, TEST_URI
 
 
 class _NonClosingConnProxy:
@@ -607,6 +607,84 @@ class DetailsStatsAutostartTests(unittest.TestCase):
         self.assertTrue(serialized["isExternal"])
         self.assertFalse(serialized["canRevert"])
         self.assertFalse(serialized["canDelete"])
+
+    def test_writable_lun_and_floppy_block_snapshot_create_and_revert(self) -> None:
+        for device, kind, attr, target, bus in (
+            ("lun", "block", "dev", "sda", "scsi"),
+            ("floppy", "file", "file", "fda", "fdc"),
+        ):
+            with self.subTest(device=device), tempfile.TemporaryDirectory() as td:
+                dom_uuid = str(uuid.uuid4())
+                self._created_uuids.append(dom_uuid)
+                base = _rich_domain_xml(f"mixed-{device}", dom_uuid, Path(td) / "a.qcow2")
+                extra = (
+                    f"<disk type='{kind}' device='{device}' snapshot='no'>"
+                    f"<driver name='qemu' type='raw'/><source {attr}='{td}/media'/>"
+                    f"<target dev='{target}' bus='{bus}'/></disk>"
+                )
+                dom = self.conn.defineXML(base.replace("</devices>", extra + "</devices>"))
+                dom.snapshotCreateXML("<domainsnapshot><name>partial</name></domainsnapshot>", 0)
+                listed = snapshots_mod.list_snapshots(TEST_URI, dom_uuid)
+                self.assertFalse(listed["canCreate"])
+                self.assertIn(target, listed["createBlockedReason"])
+                with self.assertRaisesRegex(BackendError, target) as blocked:
+                    snapshots_mod.create_snapshot(TEST_URI, dom_uuid, "unsafe")
+                self.assertEqual(blocked.exception.code, "SNAPSHOT_UNSUPPORTED")
+                self.assertEqual(dom.snapshotNum(0), 1)
+
+                # The embedded domain must still block revert after the media is detached.
+                for attached in (True, False):
+                    if not attached:
+                        self.conn.defineXML(base)
+                    info = snapshots_mod.list_snapshots(TEST_URI, dom_uuid)["snapshots"][0]
+                    self.assertFalse(info["canRevert"])
+                    self.assertIn(target, info["revertBlockedReason"])
+                    self.assertTrue(info["canDelete"])
+                    with self.assertRaisesRegex(BackendError, target) as blocked:
+                        snapshots_mod.revert_snapshot(TEST_URI, dom_uuid, "partial", info["fingerprint"])
+                    self.assertEqual(blocked.exception.code, "SNAPSHOT_UNSUPPORTED")
+                snapshots_mod.delete_snapshot(TEST_URI, dom_uuid, "partial", info["fingerprint"])
+
+    def test_readonly_media_allowed_until_it_becomes_writable(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            dom_uuid = str(uuid.uuid4())
+            self._created_uuids.append(dom_uuid)
+            base = _rich_domain_xml("readonly-media", dom_uuid, Path(td) / "a.qcow2")
+            media = (
+                "<disk type='file' device='floppy' snapshot='no'><readonly/>"
+                f"<source file='{td}/media'/><target dev='fda' bus='fdc'/></disk>"
+            )
+            dom = self.conn.defineXML(base.replace("</devices>", media + "</devices>"))
+            info = snapshots_mod.create_snapshot(TEST_URI, dom_uuid, "safe")["snapshot"]
+            self.assertTrue(info["canRevert"], msg=info)
+            original = dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE)
+            writable = original.replace("<readonly/>", "")
+            self.assertNotEqual(writable, original)
+            for action in ("create", "revert"):
+                with self.subTest(action=action):
+                    proxy = mock.MagicMock(wraps=dom)
+                    proxy.XMLDesc.side_effect = [original, writable]
+                    with mock.patch.object(snapshots_mod, "_lookup_domain_by_uuid", return_value=proxy):
+                        with self.assertRaises(BackendError) as blocked:
+                            if action == "create":
+                                snapshots_mod.create_snapshot(TEST_URI, dom_uuid, "changed")
+                            else:
+                                snapshots_mod.revert_snapshot(TEST_URI, dom_uuid, "safe", info["fingerprint"])
+                    expected = "CONFIG_CHANGED" if action == "create" else "SNAPSHOT_UNSUPPORTED"
+                    self.assertEqual(blocked.exception.code, expected)
+                    proxy.snapshotCreateXML.assert_not_called()
+                    proxy.revertToSnapshot.assert_not_called()
+
+            # A change inside snapshotCreateXML is visible only in the returned metadata.
+            proxy = mock.MagicMock(wraps=dom)
+            created_xml = dom.snapshotLookupByName("safe", 0).getXMLDesc(0)
+            created = mock.MagicMock()
+            created.getXMLDesc.return_value = created_xml.replace("<readonly/>", "")
+            proxy.snapshotCreateXML.return_value = created
+            with mock.patch.object(snapshots_mod, "_lookup_domain_by_uuid", return_value=proxy):
+                with self.assertRaisesRegex(BackendError, "fda") as failed:
+                    snapshots_mod.create_snapshot(TEST_URI, dom_uuid, "changed")
+            self.assertEqual(failed.exception.code, "SNAPSHOT_VERIFICATION_FAILED")
 
     def test_concurrent_activation_and_replacement_during_numchildren_aborted(self) -> None:
         with tempfile.TemporaryDirectory() as td:

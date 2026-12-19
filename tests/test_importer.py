@@ -389,12 +389,24 @@ class ImporterTests(unittest.TestCase):
             }
 
             with mock.patch.object(imp_mod, "detect_qemu_identity", return_value=qemu_id):
+                with self.assertRaisesRegex(BackendError, "ubutnu24.04"):
+                    imp_mod.inspect_import_plan(TEST_URI, dict(spec, osVariant="ubutnu24.04"))
                 plan = imp_mod.inspect_import_plan(TEST_URI, spec)
                 self.assertTrue(plan["canProceed"], msg=plan)
                 self.assertIn("--import", plan["argvPreview"])
                 self.assertIn("--tpm=none", plan["argvPreview"])
                 self.assertTrue(any("OVF" in w for w in plan["warnings"]))
                 dest_disk = Path(plan["destDiskPath"])
+
+                # The OS entry may disappear during a long conversion. A retry
+                # must still have a free destination and an unchanged source.
+                with mock.patch.object(imp_mod, "_validate_os_variant", side_effect=[
+                    "archlinux", BackendError("INVALID_PARAM", "OS entry disappeared")
+                ]), self.assertRaisesRegex(BackendError, "OS entry disappeared"):
+                    imp_mod.run_import_job(TEST_URI, spec, expected_plan_fingerprint=plan["planFingerprint"],
+                                           emit=lambda ev: None, staging_parent=str(stage_parent))
+                self.assertFalse(dest_disk.exists())
+                self.assertFalse(list(stage_parent.iterdir()))
 
                 # 1. Happy path end-to-end: real OVA extract + real qemu-img convert + mocked virt-install --import
                 events: list[dict[str, Any]] = []
@@ -525,6 +537,18 @@ class ImporterTests(unittest.TestCase):
             plan = imp_mod.inspect_import_plan(None, spec)
             self.assertTrue(plan["canProceed"], msg=plan)
             dest_disk = Path(plan["destDiskPath"])
+
+            with _patch_qemu_convert_only_popen(lambda cmd, **kw: subprocess.Popen(
+                [sys.executable, "-c", "import time; time.sleep(10)"], **kw
+            )), self.assertRaises(BackendError) as timed:
+                imp_mod.run_import_job(
+                    None, spec, expected_plan_fingerprint=plan["planFingerprint"],
+                    emit=lambda ev: None, timeout=0.6, cancel_grace_seconds=0.1,
+                    staging_parent=str(stage_parent),
+                )
+            self.assertEqual(timed.exception.code, "OPERATION_TIMEOUT")
+            self.assertFalse(list(stage_parent.iterdir()))
+            self.assertFalse(list(dest_dir.iterdir()))
 
             ready = root / "desc_ready"
             leaked = root / "desc_leaked"
@@ -1475,6 +1499,16 @@ class ImporterTests(unittest.TestCase):
         );
         if (parsed.ignored || !parsed.plan) throw new Error('Expected parsed import plan');
         if (!ctx.canCommitImportPlan('import-plan-1', spec, parsed.plan, false, '')) throw new Error('Should allow commit');
+        for (const [path, expected] of [
+          ['/tmp//VM Dir /./app.ova', true],
+          ['/tmp/VM Dir/app.ova', false],
+          ['/tmp/VM Dir /app.ova ', false],
+          ['/tmp/other/../VM Dir /app.ova', false]
+        ]) {{
+          const draft = Object.assign({{}}, spec, {{ sourcePath: path }});
+          if (ctx.canCommitImportPlan('import-plan-1', draft, parsed.plan, false, '') !== expected)
+            throw new Error('Wrong import path match: ' + path);
+        }}
         if (ctx.canCommitImportPlan('import-plan-1', Object.assign({{}}, spec, {{ convertOnly: false }}), parsed.plan, false, '')) {{
           throw new Error('Mode switch must invalidate plan');
         }}

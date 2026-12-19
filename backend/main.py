@@ -42,6 +42,7 @@ from backend.domains import (
 )
 from backend.hardware import set_hardware, set_hardware_persistent
 from backend.importer import inspect_import_plan, main_stream_import
+from backend.job_deadline import job_timeout
 from backend.mock_data import (
     build_mock_domain_details,
     build_mock_host_networks,
@@ -100,6 +101,7 @@ from backend.validation import (
 )
 
 MAX_STDIN_BYTES = 65536
+STREAM_RECOVERY_SECONDS = 10.0
 
 EXTERNAL_TOOLS = (
     "virt-viewer",
@@ -1101,23 +1103,42 @@ def main(argv: list[str] | None = None) -> int:
         _write_json(error_response("INVALID_JSON", f"Malformed JSON request: {msg}"))
         return 0
 
-    if args.stream_clone:
+    if args.stream_clone or args.stream_create or args.stream_import:
         if not isinstance(payload, dict):
             _write_json({"event": "done", "ok": False, "error": {"code": "INVALID_REQUEST", "message": "Request payload must be a JSON object.", "details": {}}})
             return 0
-        return main_stream_clone(payload, default_uri=default_uri, allow_test_uri=allow_test)
+        try:
+            seconds = job_timeout(payload.get("timeout"))
+        except BackendError as exc:
+            _write_json({"event": "done", "id": payload.get("id"), "ok": False,
+                         "error": {"code": exc.code, "message": exc.message, "details": {}}})
+            return 0
 
-    if args.stream_create:
-        if not isinstance(payload, dict):
-            _write_json({"event": "done", "ok": False, "error": {"code": "INVALID_REQUEST", "message": "Request payload must be a JSON object.", "details": {}}})
-            return 0
-        return main_stream_create(payload, default_uri=default_uri, allow_test_uri=allow_test)
+        # Each invocation owns one stream. Normally the job cancels its process
+        # group, verifies termination and reports artifacts at the deadline.
+        # A blocked driver call can prevent even recovery from returning.
+        def _stalled_stream() -> None:
+            try:
+                _write_json({
+                    "event": "done", "id": payload.get("id"), "ok": False,
+                    "error": {
+                        "code": "OPERATION_TIMEOUT",
+                        "message": "Job timed out and recovery stalled. Check the VM, storage and running tools before retrying.",
+                        "details": {"timeoutSeconds": seconds, "terminationConfirmed": False,
+                                    "artifactsVerified": False, "partialArtifacts": []},
+                    },
+                })
+            finally:
+                os._exit(0)
 
-    if args.stream_import:
-        if not isinstance(payload, dict):
-            _write_json({"event": "done", "ok": False, "error": {"code": "INVALID_REQUEST", "message": "Request payload must be a JSON object.", "details": {}}})
-            return 0
-        return main_stream_import(payload, default_uri=default_uri, allow_test_uri=allow_test)
+        watchdog = threading.Timer(seconds + STREAM_RECOVERY_SECONDS, _stalled_stream)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            stream = main_stream_clone if args.stream_clone else main_stream_create if args.stream_create else main_stream_import
+            return stream(payload, default_uri=default_uri, allow_test_uri=allow_test)
+        finally:
+            watchdog.cancel()
 
     response = handle_request(payload, default_uri=default_uri, allow_test_uri=allow_test)
     _write_json(response)

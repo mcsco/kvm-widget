@@ -1098,7 +1098,9 @@ Item {{
     property var expandedSnapshots: null
     property bool detailsLoading: false
     property string detailsError: ""
-    function clearUndefinePlan() {{}}
+    property string committedAction: ""
+    function runDomainAction(u, n, a) {{ committedAction = u + "/" + a }}
+    function clearUndefinePlan() {{ undefinePlan = null }}
     function clearRelinkPlan() {{}}
     function clearClonePlan() {{}}
     function clearNetworkStopPlan() {{}}
@@ -1132,6 +1134,26 @@ Item {{
       if (!kp || !kp.loadedContent) return
       var kc = kp.loadedContent
       if (idx === 0) {{
+        prodPanel.requestDestructiveConfirm("B", "beta", "undefine", true)
+        var oldId = prodPanel.pendingConfirm.planRequestId
+        prodPanel.requestDestructiveConfirm("B", "beta", "undefine", true)
+        var newId = prodPanel.pendingConfirm.planRequestId
+        for (var stale of [
+          {{uuid: "B", requestId: oldId, canProceed: true, deleteStorage: false}},
+          {{uuid: "A", requestId: newId, canProceed: true, deleteStorage: false}},
+          {{uuid: "B", requestId: newId, canProceed: true, deleteStorage: true}}
+        ]) {{
+          hostStub.undefinePlan = stale
+          if (prodPanel.undefinePlan !== null || prodPanel.confirmCanCommit) allPassed = false
+        }}
+        hostStub.undefinePlan = {{uuid: "B", requestId: newId, canProceed: true, deleteStorage: false}}
+        hostStub.mutationsAllowed = false
+        prodPanel.commitDestructiveConfirm()
+        if (hostStub.committedAction !== "") allPassed = false
+        hostStub.mutationsAllowed = true
+        prodPanel.commitDestructiveConfirm()
+        if (hostStub.committedAction !== "B/undefine" || prodPanel.undefinePlan !== null) allPassed = false
+
         kc.storageCard.expanded = true
         kc.storageCard.createOpen = true
         kc.poolsNetsCard.expanded = true

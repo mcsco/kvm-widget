@@ -1,19 +1,55 @@
 # TASKS.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
-**Current Phase**: Phase 7.5.5 Complete — Paused for Final Release Sign-Off (not pushed or tagged)
-**Overall Status**: Release commit `feat: release KVM Manager for Omarchy v0.1.0` updated with Phase 7.5.5 final storage-integrity and networking corrections across all 62 tracked files: restricted unreadable libvirt-managed peer `qcow2` fallback strictly to brand-new destination creation (`allow_libvirt_unreadable_qcow2=True` in `backend/cloning.py`), while disk relinking (`backend/disks.py`) and pool stop (`backend/storage.py`) fail closed with `DEPENDENCY_CHECK_FAILED` whenever a peer `qcow2` header is unreadable (preventing hidden external `data_file` collisions while keeping consecutive VM creation, pool-backed imports, and unreadable `raw` peer volumes working); extracted shared `_live_attachment_matches_config()` in `backend/networking.py` across discovery (`pendingNextBoot`), planning (`changed` / `interruptsConnectivity`), and live verification; and corrected tracked-file counts (`62`) in planning docs. Verified from a clean Git clone (`210/210` tests passing under `-W error::ResourceWarning`, manifest valid, bar widget `56x26`) and clean plugin installation lifecycle (`omarchy plugin add` → `enable` → `disable` → `remove`). `Undefine + delete storage` remains intentionally disabled (`FEATURE_DISABLED`) for v0.1.0. Paused before tagging or pushing.
+## Current work
 
----
+v0.1.2 is prepared and verified locally. v0.1.1 remains the published release.
+
+### Milestone 1 — Data integrity
+
+- [x] Block snapshot creation and revert for unsupported writable devices. Test current and embedded storage, late configuration changes, post-create verification, read-only media and leaf deletion.
+- [x] Bind Undefine to the pending request ID, VM UUID and keep-storage policy. Test delayed replies, cancellation, repeated confirmation, failed helpers and loss of write access.
+- [x] Run the full suite, validate the manifest, preview the bar and inspect matching and stale plans in the offscreen popup.
+
+### Milestone 2 — Reliability
+
+- [x] Isolate wizard capabilities, OS search and ISO diagnostics. Test both reply orders while typing during setup.
+- [x] Ignore superseded details, stats and snapshot replies when switching or collapsing VMs.
+- [x] Bound the total runtime of clone, create and import jobs, including process group cancellation, recovery and reporting of partial artifacts. Test silent and logging children and a stalled driver.
+- [x] Check the OS variant against installed choices before creating a disk or publishing a converted image. Verify a corrected retry without manual cleanup.
+
+### Milestone 3 — Panel accuracy and release checks
+
+- [x] Compare normalized ISO and import paths while preserving meaningful whitespace.
+- [x] Show known snapshot counts for the correct VM and distinguish zero OS search matches from unavailable results.
+- [x] Translate wizard warnings, update release notes and refresh the four mock panel screenshots.
+- [x] Verify the live popup in an isolated Quickshell instance on Hyprland. Inspect a mock Undefine plan without committing it and verify focus returns after file selection in Zenity.
+
+### Release preparation — v0.1.2
+
+- [x] Update the manifest and README, include `backend/job_deadline.py` and verify the source archive against Git.
+- [x] Run the suite, validate the manifest and preview the bar and popup from a clean checkout. Exercise installation and removal in a temporary home.
+- [ ] Tag and publish v0.1.2 after approval, then verify the public checkout and release assets.
+
+### Milestone 4 — Maintainability (v0.2.0)
+
+- [ ] Establish CI and runtime integration coverage before consolidating process handling and splitting the panel into components.
 
 ## Validation Status
+
+The v0.1.2 checks used a clean local checkout and mock VMs for the desktop previews. The installed plugin and live QEMU results below are from earlier release checks.
 
 | Check | Command | Status | Last Verified |
 |---|---|---|---|
 | Python `libvirt-python` (`test:///default`) | `python3 -c "import libvirt; ..."` | Passed (`12010000`) | 2026-12-17 |
 | Host virtualization CLI binaries | `command -v virsh virt-install ...` | Passed (all present; `zenity` & `qemu-img` ready) | 2026-12-17 |
-| Standard automated test suite | `python3 -W error::ResourceWarning -m unittest discover -s tests -v` | Passed (210/210 tests, zero `ResourceWarning`) | 2026-12-18 |
+| Standard automated test suite | `python3 -W error::ResourceWarning -m unittest discover -s tests -v` | Passed (220/220 tests, zero `ResourceWarning`) | 2026-12-18 |
+| Source package | `git archive` and SHA-256 verification | Passed (63 files, executable converter, mock inventory and manifest) | 2026-12-18 |
+| Isolated plugin lifecycle | Omarchy CLI with a temporary home and offscreen plugin registry | Passed (add, enable, mock inventory, disable and remove) | 2026-12-18 |
+| Isolated live popup | Quickshell on Hyprland with mock VMs and Zenity 4.2.2 | Passed (counts, Undefine preview, OS search states, Windows warnings, file selection and focus return) | 2026-12-18 |
+| Concurrent panel reads | Quickshell with delayed helpers and a separate mock backend smoke check | Passed (wizard and expanded drawer) | 2026-12-18 |
 | Omarchy plugin manifest validation | `omarchy plugin validate .` | Passed (exit 0) | 2026-12-18 |
 | Bar widget QML check (mock `2/5`) | `omarchy agent look plugin . --set mockCount=5` | Passed (exit 0, `56x26`, zero QML errors) | 2026-12-18 |
+| Undefine confirmation | Qt 6 with mock storage plans | Passed (matching and mismatched replies offscreen, matching reply in an isolated Hyprland window) | 2026-12-18 |
 | Production QML wizard, importer & panel render | Offscreen Qt 6 `qml6` (`docs/screenshots/*.png`) | Passed (4 clean screenshots, zero QML/anchor warnings, zero TypeErrors) | 2026-12-18 |
 | Live Hyprland panel UI check | `omarchy-shell net.cloudadrift.kvm-widget open` + `grim` | Passed (bar & `shell.json` restored) | 2026-12-18 |
 | Live QEMU acceptance suite (`qemu:///system`) | Disposable pool + QEMU VMs (14/14 checks, full cleanup verified) | **Passed** (OVA import, Wizard UEFI `--tpm=none` + `0600` volume verification, snapshots, persistent HW, disk relink, networking, `virt-clone`, start/stats/suspend/resume/force-off/undefine, pool lifecycle) | 2026-12-18 |
@@ -275,4 +311,4 @@
   - Restricted unreadable libvirt-managed peer `qcow2` fallback strictly to brand-new destination creation (`allow_libvirt_unreadable_qcow2=True` in `backend/cloning.py`) while requiring readable headers (or guaranteed headerless `raw`/`iso` format) for disk relinking (`backend/disks.py`) and pool stop (`backend/storage.py`), rejecting unreadable peer `qcow2` disks with `DEPENDENCY_CHECK_FAILED` on both inspection and execution without modifying domain XML.
   - Extracted shared `_live_attachment_matches_config()` in `backend/networking.py` and reused it across discovery (`pendingNextBoot: false`), planning (`changed: false`), and live mutation verification for `<forward mode='bridge'/>` networks.
   - Corrected tracked-file counts (`62`) in `TASKS.md` and `HANDOFF.md`, updated the local release commit, and re-verified clean clone, full test suite (`210/210`), manifest validation, bar preview, and `omarchy plugin add` / `enable` / `disable` / `remove`.
-- [ ] **Final sign-off, tag `v0.1.0`, and publish**: Paused awaiting final authorization before tagging or pushing (`Undefine + delete storage` kept disabled as `FEATURE_DISABLED`).
+- [x] Published v0.1.0 and the v0.1.1 popup update. See [HANDOFF.md](HANDOFF.md) for verification.

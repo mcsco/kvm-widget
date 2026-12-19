@@ -59,6 +59,7 @@ from backend.storage import (
     diagnose_storage_path,
     list_storage_pools,
 )
+from backend.job_deadline import JobDeadline
 from backend.validation import (
     BackendError,
     validate_path,
@@ -184,8 +185,8 @@ def recommended_defaults_for_os(
     }
 
 
-def list_os_variants(*, query: str = "", limit: int = 80, use_cache: bool = True) -> list[dict[str, Any]]:
-    """Query ``osinfo-query os`` via argv array (cached) and filter by substring."""
+def _os_variant_catalog(*, use_cache: bool) -> list[dict[str, Any]]:
+    """Read all installed short IDs before any search filtering or pagination."""
     global _OS_VARIANTS_CACHE
     all_rows: list[dict[str, Any]] | None = _OS_VARIANTS_CACHE if use_cache else None
 
@@ -239,13 +240,20 @@ def list_os_variants(*, query: str = "", limit: int = 80, use_cache: bool = True
         all_rows = parsed_rows
         if use_cache:
             _OS_VARIANTS_CACHE = all_rows
+    return all_rows
 
+
+def list_os_variants(*, query: str = "", limit: int = 80, use_cache: bool = True) -> list[dict[str, Any]]:
+    """Filter the OS catalog for display in the wizard."""
+    all_rows = _os_variant_catalog(use_cache=use_cache)
     q = (query or "").strip().lower()
     if q:
         filtered = [
             r for r in all_rows
             if q in r["shortId"].lower() or q in r["name"].lower() or q in r["family"].lower()
         ]
+        if not filtered and len(all_rows) == 1 and all_rows[0]["shortId"] == "generic":
+            raise BackendError("OSINFO_UNAVAILABLE", "The installed OS catalog could not be read.")
     else:
         # Prioritize common desktop/server OSes at the top of the default unfiltered list
         priority_prefixes = (
@@ -481,7 +489,16 @@ def _validate_os_variant(value: Any) -> str:
             "INVALID_PARAM",
             "OS variant must be a valid osinfo short-id (e.g. 'archlinux', 'ubuntu24.04', 'win11', 'generic').",
         )
-    return value.strip()
+    short_id = value.strip()
+    if short_id != "generic":
+        catalog = _os_variant_catalog(use_cache=False)
+        if not any(row["shortId"] == short_id for row in catalog):
+            raise BackendError(
+                "INVALID_PARAM",
+                f"Cannot verify OS variant '{short_id}' in the installed OS database. "
+                "Choose an installed short ID or 'generic', or check osinfo-query.",
+            )
+    return short_id
 
 
 def _validate_create_plan_fingerprint(value: Any) -> str:
@@ -1479,12 +1496,14 @@ def run_create_vm_job(
     *,
     expected_plan_fingerprint: Any,
     emit: Callable[[dict[str, Any]], None],
+    timeout: float | None = None,
     cancel_check: Callable[[], bool] | None = None,
     cancel_grace_seconds: float = DEFAULT_CANCEL_GRACE_SECONDS,
     kill_wait_seconds: float = 1.0,
     qemu_conf_path: str | None = None,
 ) -> dict[str, Any]:
     """Execute a validated asynchronous ``virt-install`` job with bounded process-group cancellation."""
+    deadline = JobDeadline(timeout, cancel_check)
     libvirt = _import_libvirt()
     expected_fp = _validate_create_plan_fingerprint(expected_plan_fingerprint)
 
@@ -1534,7 +1553,7 @@ def run_create_vm_job(
             int(plan["destDirIno"]),
         )
 
-        if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+        if cancel_event.is_set() or deadline():
             raise BackendError(
                 "CREATE_CANCELLED",
                 f"Creation of VM '{vm_name}' was cancelled before launch.",
@@ -1551,7 +1570,7 @@ def run_create_vm_job(
         _revalidate_prelaunch_plan_identities(uri, plan, expected_dir_identity=expected_dir_id)
 
         # Recheck cancellation immediately before Popen, after all libvirt lookups and checks.
-        if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+        if cancel_event.is_set() or deadline():
             raise BackendError(
                 "CREATE_CANCELLED",
                 f"Creation of VM '{vm_name}' was cancelled before launch.",
@@ -1632,7 +1651,7 @@ def run_create_vm_job(
                     else:
                         time.sleep(0.05)
 
-                    if not cancel_event.is_set() and cancel_check is not None and cancel_check():
+                    if not cancel_event.is_set() and deadline():
                         cancel_event.set()
 
                     if cancel_event.is_set():
@@ -1734,7 +1753,7 @@ def run_create_vm_job(
                             emit({"event": "log", "line": item})
                     except queue.Empty:
                         pass
-                    if not cancel_event.is_set() and cancel_check is not None and cancel_check():
+                    if not cancel_event.is_set() and deadline():
                         cancel_event.set()
                     if cancel_event.is_set():
                         if termination_started_at is None:
@@ -1812,7 +1831,7 @@ def run_create_vm_job(
                 expected_dir_identity=expected_dir_id,
             )
         except BackendError as exc:
-            if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+            if cancel_event.is_set() or deadline():
                 term_ok = _ensure_pgid_terminated(
                     proc,
                     child_pgid,
@@ -1834,7 +1853,7 @@ def run_create_vm_job(
                 details={**(exc.details or {}), "partialArtifacts": artifacts, "name": vm_name},
             ) from exc
         except Exception as exc:
-            if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+            if cancel_event.is_set() or deadline():
                 term_ok = _ensure_pgid_terminated(
                     proc,
                     child_pgid,
@@ -1862,7 +1881,7 @@ def run_create_vm_job(
                 except Exception:
                     pass
 
-        if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+        if cancel_event.is_set() or deadline():
             term_ok = _ensure_pgid_terminated(
                 proc,
                 child_pgid,
@@ -1879,6 +1898,9 @@ def run_create_vm_job(
             )
 
         return verified
+    except BackendError as exc:
+        deadline.raise_if_expired(exc)
+        raise
     finally:
         if prev_sigterm is not None:
             signal.signal(signal.SIGTERM, prev_sigterm)
@@ -1910,6 +1932,7 @@ def main_stream_create(
             spec,
             expected_plan_fingerprint=params.get("planFingerprint"),
             emit=_emit,
+            timeout=request.get("timeout"),
         )
         _emit({"event": "done", "id": req_id, "ok": True, "data": result})
         return 0

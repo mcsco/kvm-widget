@@ -807,6 +807,14 @@ function _normalizePosixPath(path) {
   return out.length > 0 ? out.join("/") : "."
 }
 
+// Local paths retain whitespace and never resolve parent traversal or symlinks.
+function sameLocalPath(left, right) {
+  if (typeof left !== "string" || typeof right !== "string") return false
+  if (left.charAt(0) !== "/" || right.charAt(0) !== "/") return false
+  if (left.split("/").indexOf("..") >= 0 || right.split("/").indexOf("..") >= 0) return false
+  return _normalizePosixPath(left) === _normalizePosixPath(right)
+}
+
 function isMatchingRelinkPlan(pendingConfirm, plan) {
   if (!pendingConfirm || !plan) return false
   if (String(pendingConfirm.action || "") !== "disk_relink") return false
@@ -1088,7 +1096,7 @@ function isMatchingCreatePlan(activeReqId, draftSpec, plan) {
   if (Number(plan.diskSizeGiB) !== Number(draftSpec.diskSizeGiB)) return false
   if (String(plan.diskBus || "") !== String(draftSpec.diskBus || "")) return false
   if (String(plan.poolUuid || "").toLowerCase() !== String(draftSpec.poolUuid || "").toLowerCase()) return false
-  if (String(plan.isoPath || "") !== String(draftSpec.isoPath || "")) return false
+  if (!sameLocalPath(plan.isoPath, draftSpec.isoPath)) return false
   if (String(plan.networkType || "") !== String(draftSpec.networkType || "")) return false
   if (String(plan.networkSource || "") !== String(draftSpec.networkSource || "")) return false
   if (String(plan.nicModel || "") !== String(draftSpec.nicModel || "")) return false
@@ -1269,7 +1277,7 @@ function isMatchingImportPlan(activeReqId, draftSpec, plan) {
   if (reqId === "" || planReqId !== reqId) return false
   if (Boolean(plan.convertOnly) !== Boolean(draftSpec.convertOnly)) return false
   if (String(plan.name || "") !== String(draftSpec.name || "")) return false
-  if (String(plan.sourcePath || "") !== String(draftSpec.sourcePath || "")) return false
+  if (!sameLocalPath(plan.sourcePath, draftSpec.sourcePath)) return false
   if (String(plan.poolUuid || "").toLowerCase() !== String(draftSpec.poolUuid || "").toLowerCase()) return false
   if (!draftSpec.convertOnly) {
     if (String(plan.osVariant || "") !== String(draftSpec.osVariant || "")) return false

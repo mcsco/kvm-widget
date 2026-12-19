@@ -62,7 +62,12 @@ Panel {
   readonly property string statusNoticeKind: hostWidget ? hostWidget.statusNoticeKind : "info"
 
   readonly property bool planLoading: hostWidget ? hostWidget.planLoading : false
-  readonly property var undefinePlan: hostWidget ? hostWidget.undefinePlan : null
+  readonly property var undefinePlan: {
+    var plan = hostWidget ? hostWidget.undefinePlan : null
+    if (!pendingConfirm || !confirmRequiresPlan || !pendingConfirm.planRequestId || !plan) return null
+    return plan.requestId === pendingConfirm.planRequestId && plan.uuid === pendingConfirm.uuid
+      && plan.deleteStorage === false ? plan : null
+  }
   readonly property string undefinePlanError: hostWidget ? hostWidget.undefinePlanError : ""
   readonly property bool relinkPlanLoading: hostWidget ? hostWidget.relinkPlanLoading : false
   readonly property var relinkPlan: hostWidget ? hostWidget.relinkPlan : null
@@ -77,6 +82,7 @@ Panel {
   readonly property var pickedDiskSelection: hostWidget ? hostWidget.pickedDiskSelection : null
   readonly property var lastAppliedNetworkResult: hostWidget ? hostWidget.lastAppliedNetworkResult : null
   property int _lastHandledPickerSeq: 0
+  property int _undefineConfirmSeq: 0
   property int _relinkConfirmSeq: 0
   property int _cloneConfirmSeq: 0
 
@@ -97,6 +103,7 @@ Panel {
   readonly property var expandedDetails: hostWidget ? hostWidget.expandedDetails : null
   readonly property var expandedStats: hostWidget ? hostWidget.expandedStats : null
   readonly property var expandedSnapshots: hostWidget ? hostWidget.expandedSnapshots : null
+  readonly property var snapshotCounts: (hostWidget && hostWidget.snapshotCounts) || ({})
   readonly property bool detailsLoading: hostWidget ? hostWidget.detailsLoading : false
   readonly property string detailsError: hostWidget ? hostWidget.detailsError : ""
 
@@ -119,7 +126,7 @@ Panel {
   readonly property var wizardCapabilities: (hostWidget && hostWidget.wizardCapabilities) ? hostWidget.wizardCapabilities : null
   readonly property bool wizardCapabilitiesLoading: hostWidget ? hostWidget.wizardCapabilitiesLoading === true : false
   readonly property string wizardCapabilitiesError: (hostWidget && hostWidget.wizardCapabilitiesError) ? String(hostWidget.wizardCapabilitiesError) : ""
-  readonly property var wizardOsVariants: (hostWidget && Array.isArray(hostWidget.wizardOsVariants)) ? hostWidget.wizardOsVariants : []
+  readonly property var wizardOsVariants: (hostWidget && Array.isArray(hostWidget.wizardOsVariants)) ? hostWidget.wizardOsVariants : null
   readonly property var isoDiagnostics: (hostWidget && hostWidget.isoDiagnostics) ? hostWidget.isoDiagnostics : null
   readonly property bool isoDiagLoading: hostWidget ? hostWidget.isoDiagLoading === true : false
   readonly property var pickedIsoFile: (hostWidget && hostWidget.pickedIsoFile) ? hostWidget.pickedIsoFile : null
@@ -158,7 +165,7 @@ Panel {
   readonly property bool confirmCanCommit: {
     if (!pendingConfirm || actionBusy) return false
     if (confirmRequiresPlan) {
-      if (planLoading || undefinePlanError !== "" || !undefinePlan) return false
+      if (!mutationsAllowed || planLoading || undefinePlanError !== "" || !undefinePlan) return false
       return undefinePlan.canProceed === true
     }
     if (confirmRequiresRelinkPlan) {
@@ -355,12 +362,15 @@ Panel {
 
   function requestDestructiveConfirm(uuid, name, action, persistent) {
     openOverflowUuid = ""
-    pendingConfirm = { uuid: uuid, name: name, action: action, persistent: persistent !== false, snapName: "" }
-    if (hostWidget && typeof hostWidget.clearUndefinePlan === "function") {
-      hostWidget.clearUndefinePlan()
+    var reqId = action === "undefine" ? "plan-undefine-" + (++_undefineConfirmSeq) : ""
+    pendingConfirm = {
+      uuid: uuid, name: name, action: action, persistent: persistent !== false,
+      snapName: "", planRequestId: reqId
     }
     if (action === "undefine" && hostWidget && typeof hostWidget.fetchUndefinePlan === "function") {
-      hostWidget.fetchUndefinePlan(uuid, false)
+      hostWidget.fetchUndefinePlan(uuid, reqId)
+    } else if (hostWidget && typeof hostWidget.clearUndefinePlan === "function") {
+      hostWidget.clearUndefinePlan()
     }
   }
 
@@ -2252,6 +2262,7 @@ Panel {
           capabilitiesLoading: root.wizardCapabilitiesLoading
           capabilitiesError: root.wizardCapabilitiesError
           osVariants: root.wizardOsVariants
+          osSearchLoading: !!(root.hostWidget && root.hostWidget.wizardOsSearchLoading)
           isoDiagnostics: root.isoDiagnostics
           isoDiagLoading: root.isoDiagLoading
           pickedIsoFile: root.pickedIsoFile
@@ -2501,6 +2512,8 @@ Panel {
                 detailsData: isThisExpanded ? root.expandedDetails : null
                 statsData: isThisExpanded ? root.expandedStats : null
                 snapshotData: isThisExpanded ? root.expandedSnapshots : null
+                snapshotCount: root.snapshotCounts[itemUuid] !== undefined
+                  ? root.snapshotCounts[itemUuid] : modelData.snapshotCount
                 detailsLoading: isThisExpanded ? root.detailsLoading : false
                 detailsError: isThisExpanded ? root.detailsError : ""
                 hardwareReconcileInfo: (root.hardwareReconciling && root.hardwareReconciling[itemUuid]) || null

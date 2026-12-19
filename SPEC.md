@@ -48,15 +48,20 @@ kvm-widget/
 │   ├── SnapshotManager.qml
 │   ├── NetworkCard.qml
 │   ├── StorageCard.qml
-│   └── VmWizard.qml
+│   ├── VmWizard.qml
+│   └── VmImporter.qml
 ├── backend/
 │   ├── main.py
+│   ├── job_deadline.py
+│   ├── cloning.py
+│   ├── wizard.py
+│   ├── importer.py
 │   ├── domains.py
 │   ├── storage.py
 │   ├── networks.py
 │   └── validation.py
 ├── scripts/
-│   └── ova_to_qcow2.sh        # Re-evaluated in Phase 6 (Python alternative for archive safety)
+│   └── ova_to_qcow2.py
 ├── i18n/
 │   └── en.json
 ├── tests/
@@ -101,7 +106,10 @@ Omarchy Shell (Quickshell / QML)
 ### Backend Contracts
 - **Domain Identity**: Identify all domains internally by **UUID** (never rely on transient numeric IDs or mutable names). Existing domains with non-standard names remain manageable via UUID.
 - **IPC Protocol**: Single-shot async JSON request on `stdin` → structured JSON response on `stdout` (`{ "ok": true, "data": ... }` or `{ "ok": false, "error": { "code": "...", "message": "...", "details": "..." } }`). Start with short-lived async invocations; evaluate a persistent helper only if polling or event measurements justify it.
-- **Timeouts**: Every backend operation enforces an explicit timeout; hung operations report actionable timeout errors without wedging UI state.
+- Each streaming clone, create or import request has one monotonic deadline across preflight, execution and verification. The top-level JSON `timeout` accepts 0.5 to 86,400 seconds and defaults to 3,600. Progress never resets the deadline.
+- On expiry, cancel the process group and report preserved artifacts. The streaming backend allows ten additional seconds for recovery. If recovery stalls, return a terminal timeout with `terminationConfirmed: false` and `artifactsVerified: false`. An empty list in this case cannot establish that the destination is clean.
+- Wizard capabilities, OS search and ISO diagnostics run independently. Accept only matching request IDs. Expanded VM details, statistics and snapshots must also match the selected UUID. Switching or collapsing the drawer invalidates pending reads.
+- When matching ISO diagnostics, creation plans and import plans, compare absolute paths with redundant separators and `.` segments removed. Preserve whitespace and reject `..` segments. Keep request and fingerprint checks in place.
 - **Connection & Authorization States**: Restrict libvirt connection URIs strictly to `qemu:///system` (production default) and `test:///default` (automated testing only); reject arbitrary URIs. Distinguish `connected (rw)`, `connected (ro)`, and `unavailable` (daemon stopped, permission denied). Treat `libvirt` group membership as a diagnostic hint only—actual libvirt/polkit connection capabilities determine enabled actions.
 - **Internationalization**: User-facing strings live in `i18n/en.json` and integrate with Omarchy's `Commons.Translations`.
 
@@ -109,15 +117,16 @@ Omarchy Shell (Quickshell / QML)
 
 ### Refined Panel Layout
 - **Panel geometry**: Cap panel height relative to available monitor height; make the VM list scrollable. Test with 0, 1, 5, 20, and 50 domains.
-- **Panel focus**: Evaluate Omarchy's `KeyboardPanel.qml` (`yielding` property) so search input, keyboard navigation, console launches, and file pickers relinquish focus cleanly without unexpectedly dismissing the panel.
+- Keep the panel open while a file picker owns the keyboard. Use `KeyboardPanel.yielding` to return focus to panel search when the picker exits.
 - **Header**: Icon + `KVM Manager`, subtitle (`<running>/<total> running · <primary network status>`), and a recognizable `virt-manager` launcher button with tooltip.
 - **Search & Filters**: Single clean search input (no redundant external search icon) + filter tabs (`All`, `Running`, `Off`, `Paused`). Domains in other libvirt states (`blocked`, `shutting down`, `crashed`, `pmsuspended`, `nostate`) remain visible under `All` with clear state badges.
 - **Primary Action Row**: Compact single row combining `[+ New VM]` and `[Import Image]`.
 - **Inline Status Banner**: Actionable feedback for recent operations, errors, or unavailable connection states. Failed refreshes preserve last-known state with an error banner and never render `0 VMs` erroneously.
 - **VM Cards**:
   - Summary: State icon, name (plain text), state, vCPU, RAM (GiB/MiB), expand chevron.
-  - Actions: State-appropriate controls only (hide or disable inapplicable actions). Keep explicit text label + warning color on `Shutdown`. Move destructive actions (`Force off`, `Undefine`, `Undefine + storage`) into an overflow (`⋮`) menu with explicit confirmation dialogs clearly distinguishing force-off (`destroy`) from `undefine` (keeps disk) and `undefine + storage` (deletes disk).
-  - Footer: High-contrast muted metadata (`Persistent/Transient · BIOS/UEFI · <N> snapshots`, plus guest OS metadata only when actually known—never display `OS: hvm`, since `hvm` is virtualization type, not guest OS).
+  - Show only applicable actions. Keep the warning color and visible label on `Shutdown`. Confirm `Force off` and `Undefine (keep storage)` from the overflow menu. Storage deletion stays disabled.
+  - Each Undefine confirmation needs a fresh inspection. Display storage and enable Confirm only for a keep-storage reply matching both the pending request ID and VM UUID. Cancellation invalidates the inspection. Commit also requires an actionable plan and write access.
+  - Show persistence, firmware, known guest OS and known snapshot counts in the footer. Include zero for an empty snapshot list and omit unknown counts. Cache counts by UUID across collapse. Invalidate them on snapshot changes, VM removal or stale inventory.
 - **Host Sections (collapsible)**:
   - `Networking`: Dynamically discovered libvirt networks (not hardcoded to `virbr0`/`br0`) with status, autostart, Start/Stop (warning which running guests may lose connectivity before stop), and DHCP leases.
   - `Image Storage`: Preferred pool path (middle-elided with copy action), capacity summary, pool creation, and preferred pool selection.
@@ -145,7 +154,8 @@ Omarchy Shell (Quickshell / QML)
 ### VM Details & Snapshots
 - Guest IP addresses (`domifaddr` via lease/arp/agent): missing guest agent or lease yields "unavailable", never failing the domain query.
 - CPU/memory stats (`domstats` compact scrollable view), disk allocation/capacity, network interfaces, firmware (BIOS/UEFI), TPM presence, autostart toggle.
-- Snapshots: Create / List / Revert (confirmed) / Delete (confirmed). Explicitly define and enforce support boundaries (internal vs. external, running vs. stopped, multi-disk, UEFI/NVRAM, snapshot chains); disable unsupported combinations with an explanation.
+- List snapshots and explain blocked actions. Require confirmation for revert and deletion. Support offline internal snapshots on persistent, shut-off VMs. Creation in production requires writable qcow2 disks. Exclude only explicitly read-only media from coverage. Block creation and revert for writable LUNs, floppies and other unsupported disk devices.
+- Recheck storage before mutation. Verify internal coverage across both the VM definition and the snapshot's embedded domain after creation and before revert. Keep the existing leaf deletion checks independent of revert eligibility.
 
 ### Hardware, Disk Relink, Per-VM Network & Clone
 - **Hardware (vCPU / RAM)**: Support explicit scopes where libvirt allows—`Persistent` (next boot), `Live` (running only), and `Live + Persistent`. Implement `Persistent` for stopped VMs first, then supported live changes (surfacing balloon/max-mem/guest-agent constraints cleanly). Include `virtio` / `host-passthrough` hints.
@@ -169,13 +179,15 @@ Omarchy Shell (Quickshell / QML)
 - **Networking**: Dynamic discovery of libvirt networks and host bridges; pre-stop impact check listing affected running domains.
 
 ### New VM Wizard (5 Steps)
-1. **General**: Validated name, duplicate name check, OS variant (`osinfo-query`).
+1. **General** requires a valid, unique name and an exact installed OS short ID from `osinfo-query` or the `generic` fallback. Recheck during job preflight.
+   - Distinguish an active search, an empty result and an unavailable catalog. Clearing the search restores the initial choices. Use translated strings for Windows driver and firmware guidance.
 2. **Resources**: vCPU, RAM (with host availability indicators), firmware (`BIOS` / `UEFI` capability check), optional TPM (`swtpm` check).
 3. **Storage**: Disk size, target pool (with free capacity check), destination path collision check, ISO path + QEMU accessibility check.
 4. **Network**: Discovered network or host bridge, OS-appropriate defaults (`virtio` for Linux; warn/adjust for Windows media requiring VirtIO drivers).
 5. **Summary**: Full review, async `virt-install` execution with streaming log, `Copy`, bounded process-group cancellation, and preserve-and-report `partialArtifacts` recovery (destination images and domains are preserved for manual review rather than auto-deleted).
 
 ### OVA/VMDK Importer
+- For VM imports, verify the OS short ID at preflight and again before publishing the converted disk. Convert-only jobs need no OS metadata.
 - Standalone Python CLI (`scripts/ova_to_qcow2.py`, sharing `backend/importer.py`) invoked asynchronously with streaming output (`SplitParser`), `Copy`/`Clear`, and `--no-create` (convert-only) mode.
 - Local target (`qemu:///system`), file picker (`*.ova`, `*.vmdk`, `*.vmdk.gz`), VM name, RAM, vCPUs, target pool, OS variant.
 - Security/safety requirements: archive path traversal prevention, symlink/hardlink/special-file rejection, decompression & virtual disk size limits, explicit source format flags (`qemu-img`), backing-file inspection/rejection, multi-VMDK detection, destination collision checks, free-space checks, automatic cleanup of exclusively job-owned staging `mktemp` directories, and preserve-and-report `partialArtifacts` recovery for destination images and domains on cancellation or failure.

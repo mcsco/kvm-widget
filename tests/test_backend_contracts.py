@@ -124,7 +124,7 @@ class ValidationTests(unittest.TestCase):
     def test_timeout_validation_rejects_non_finite_values(self) -> None:
         self.assertEqual(validate_timeout(None), 10.0)
         self.assertEqual(validate_timeout(5), 5.0)
-        for bad in (0, -1, 0.1, 999, True, "5", math.nan, math.inf, -math.inf):
+        for bad in (0, -1, 0.1, 999, 10**400, True, "5", math.nan, math.inf, -math.inf):
             with self.subTest(bad=bad):
                 with self.assertRaises(BackendError) as ctx:
                     validate_timeout(bad)
@@ -154,6 +154,41 @@ class SubprocessRunnerTests(unittest.TestCase):
 
 
 class BackendContractTests(unittest.TestCase):
+    def test_stream_watchdog_returns_one_terminal_event_when_driver_stalls(self) -> None:
+        # Run the actual CLI in isolation with a blocked read-only preflight.
+        script = """
+import time
+from backend import main, wizard
+main.STREAM_RECOVERY_SECONDS = 0.1
+wizard.inspect_create_vm_plan = lambda *a, **kw: time.sleep(20)
+main.main(["--stream-create", "--allow-test-uri", "--uri", "test:///default"])
+"""
+        request = {"id": "stalled", "timeout": 0.5, "params": {"planFingerprint": "a" * 64}}
+        proc = subprocess.run(
+            [sys.executable, "-B", "-c", script], cwd=REPO_ROOT, input=json.dumps(request),
+            text=True, capture_output=True, check=True, timeout=4,
+        )
+        events = [json.loads(line) for line in proc.stdout.splitlines()]
+        self.assertEqual([e["event"] for e in events], ["stage", "done"])
+        self.assertEqual(events[-1]["id"], "stalled")
+        error = events[-1]["error"]
+        self.assertEqual(error["code"], "OPERATION_TIMEOUT")
+        self.assertFalse(error["details"]["terminationConfirmed"])
+        self.assertFalse(error["details"]["artifactsVerified"])
+
+    def test_streams_reject_invalid_deadlines_before_work(self) -> None:
+        for kind in ("clone", "create", "import"):
+            with self.subTest(kind=kind):
+                proc = subprocess.run(
+                    [sys.executable, str(BACKEND_MAIN), "--stream-" + kind],
+                    input=json.dumps({"id": "budget", "timeout": -1}), text=True,
+                    capture_output=True, check=True, timeout=5,
+                )
+                done = json.loads(proc.stdout)
+                self.assertEqual(done["event"], "done")
+                self.assertEqual(done["id"], "budget")
+                self.assertEqual(done["error"]["code"], "INVALID_TIMEOUT")
+
     def _invoke_cli_bytes(
         self,
         payload: bytes,
@@ -1302,6 +1337,237 @@ return {
         self.assertTrue(res["rUnlocked"]["unlockedByReload"])
         self.assertTrue(res["unlockedAfterGoodReload"])
 
+    def _run_quickshell_widget(self, backend: str, shell: str) -> str:
+        qs = shutil.which("qs")
+        if qs is None:
+            self.skipTest("Quickshell is not installed")
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "config"
+            widget = root / "widget"
+            (widget / "backend").mkdir(parents=True)
+            shutil.copy(REPO_ROOT / "BarWidget.qml", widget / "Widget.qml")
+            shutil.copy(BACKEND_STATE_JS, widget)
+            (root / "Commons").mkdir()
+            (root / "Ui").mkdir()
+            for component, body in {
+                "Commons/Translations": "QtObject { property url directory; function t(k) { return k } }",
+                "Ui/BarWidget": "Item { property string moduleName; property var bar; property var settings; function setting(k,v) { return v } }",
+                "Ui/BarIconButton": "Item { property var bar; property string text; property string labelText; property bool active; property string tooltipText; signal pressed(int b) }",
+                "Ui/ShellIpc": "QtObject { property string target }",
+                "widget/KvmPanel": "Item { property bool opened: true }",
+            }.items():
+                (root / f"{component}.qml").write_text("import QtQuick\n" + body)
+
+            (widget / "backend/main.py").write_text(backend)
+            (root / "shell.qml").write_text(shell)
+            env = dict(os.environ, QT_QPA_PLATFORM="offscreen", XDG_RUNTIME_DIR=td, XDG_CACHE_HOME=td)
+            proc = subprocess.run([qs, "--no-color", "-p", str(root / "shell.qml")],
+                                  capture_output=True, text=True, timeout=10, env=env)
+            output = proc.stdout + proc.stderr
+            self.assertEqual(proc.returncode, 0, output)
+            self.assertNotIn("TypeError", output)
+            self.assertNotIn("ReferenceError", output)
+            return output
+
+    def test_quickshell_undefine_replaces_pending_inspection_and_rejects_invalid_replies(self) -> None:
+        # Hold the first helper open with a complete reply buffered. Release the
+        # startup inventory only then, so switching targets always overlaps it.
+        backend = """
+import json, sys, time
+from pathlib import Path
+ready = Path(__file__).resolve().parents[3] / "ready"
+req = json.load(sys.stdin)
+rid = req["id"]
+data = {}
+if req["action"] == "domain_undefine_plan":
+    data = dict(uuid=req["params"]["uuid"], deleteStorage=False, canProceed=True)
+    if rid == "wrong-id": rid = "old"
+    if rid == "wrong-uuid": data["uuid"] = "A"
+    if rid == "delete": data["deleteStorage"] = True
+elif req["action"] == "capabilities":
+    deadline = time.monotonic() + 4
+    while not ready.exists() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    data = dict(inventoryValid=True, domains=[], summary={}, tools={}, connection={"state":"rw"})
+print(json.dumps(dict(id=rid, ok=True, data=data)), flush=True)
+if rid == "failed": sys.exit(1)
+if rid == "first":
+    ready.touch()
+    time.sleep(5)
+"""
+        shell = """
+import QtQuick
+import Quickshell
+import "widget" as App
+ShellRoot {
+  App.Widget {
+    id: widget
+    property var remaining: ["wrong-id", "wrong-uuid", "delete", "failed"]
+    Component.onCompleted: fetchUndefinePlan("A", "first")
+    onHasInventoryChanged: if (hasInventory) {
+      fetchUndefinePlan("B", "cancelled")
+      clearUndefinePlan()
+      fetchUndefinePlan("B", "second")
+    }
+    onUndefinePlanChanged: {
+      if (!undefinePlan) return
+      console.log("PLAN", undefinePlan.uuid, undefinePlan.requestId)
+      Qt.callLater(nextCase)
+    }
+    onUndefinePlanErrorChanged: {
+      if (!undefinePlanError) return
+      console.log("REJECTED", undefinePlanError)
+      Qt.callLater(nextCase)
+    }
+    function nextCase() {
+      if (remaining.length) fetchUndefinePlan("B", remaining.shift())
+      else Qt.quit()
+    }
+  }
+}
+"""
+        output = self._run_quickshell_widget(backend, shell)
+        self.assertEqual(output.count("PLAN "), 1, output)
+        self.assertIn("PLAN B second", output)
+        self.assertEqual(output.count("REJECTED error.invalidJson"), 4, output)
+
+    def test_quickshell_snapshot_counts_follow_uuid_and_expire(self) -> None:
+        backend = """
+import json, sys
+req = json.load(sys.stdin)
+uuid = req["params"].get("uuid")
+data = {"uuid": uuid}
+if req["action"] in ("capabilities", "list_domains"):
+    data = dict(inventoryValid=True, domains=[dict(uuid=u) for u in "ABC"],
+                summary={}, tools={}, connection={"state":"rw"})
+elif req["action"] == "snapshot_list":
+    data.update(supported=uuid != "C", snapshots=[{}, {}] if uuid == "A" else [])
+print(json.dumps(dict(id=req["id"], ok=True, data=data)))
+"""
+        shell = """
+import QtQuick
+import Quickshell
+import "widget" as App
+ShellRoot {
+  App.Widget {
+    id: widget
+    onHasInventoryChanged: if (hasInventory) setExpandedDomain("A")
+    onExpandedSnapshotsChanged: if (expandedSnapshots) Qt.callLater(next)
+    function next() {
+      if (expandedUuid === "A") setExpandedDomain("B")
+      else if (expandedUuid === "B") setExpandedDomain("C")
+      else {
+        setExpandedDomain("")
+        console.log("COUNTS", JSON.stringify(snapshotCounts))
+        pendingActions = {A:"snapshot_delete"}
+        updateSnapshotCount("A", {uuid:"A", supported:true, snapshots:[{},{}]})
+        console.log("MUTATING", JSON.stringify(snapshotCounts))
+        pendingActions = {}
+        updateSnapshotCount("A", {uuid:"A", supported:true, snapshots:[{}]})
+        console.log("REFRESHED", JSON.stringify(snapshotCounts))
+        _state.domains = [{uuid:"B"},{uuid:"C"}]
+        syncStateProperties()
+        console.log("PRUNED", JSON.stringify(snapshotCounts))
+        _state.inventoryStale = true
+        syncStateProperties()
+        console.log("STALE", JSON.stringify(snapshotCounts))
+        Qt.quit()
+      }
+    }
+  }
+}
+"""
+        output = self._run_quickshell_widget(backend, shell)
+        self.assertIn('COUNTS {"A":2,"B":0}', output)
+        self.assertIn('MUTATING {"B":0}', output)
+        self.assertIn('REFRESHED {"B":0,"A":1}', output)
+        self.assertIn('PRUNED {"B":0}', output)
+        self.assertIn('STALE {}', output)
+
+    def test_quickshell_wizard_and_expanded_requests_are_independent(self) -> None:
+        backend = """
+import json, sys, time
+req = json.load(sys.stdin)
+p = req["params"]
+action = req["action"]
+uuid = p.get("uuid", "")
+data = {"uuid": uuid}
+if action in ("capabilities", "list_domains"):
+    data = dict(inventoryValid=True, domains=[dict(uuid=u) for u in "ABC"],
+                summary={}, tools={}, connection={"state":"rw"})
+elif action == "wizard_capabilities":
+    time.sleep(0.35)
+    data = dict(osVariants=["defaults"])
+elif action == "wizard_os_variants":
+    data = dict(variants=[p["query"]])
+elif action == "wizard_diagnose_iso":
+    data = dict(path=p["isoPath"])
+print(json.dumps(dict(id=req["id"], ok=True, data=data)), flush=True)
+if uuid == "A" or (uuid == "B" and action != "domain_details"):
+    time.sleep(2)
+"""
+        shell = """
+import QtQuick
+import Quickshell
+import "widget" as App
+ShellRoot {
+  App.Widget {
+    id: widget
+    onHasInventoryChanged: if (hasInventory) {
+      setExpandedDomain("A")
+      fetchWizardCapabilities()
+      next.start()
+    }
+    onDetailsErrorChanged: if (detailsError) console.log("BAD", detailsError)
+    onExpandedDetailsChanged: if (expandedDetails && expandedDetails.uuid === "B") last.start()
+    onExpandedStatsChanged: if (expandedStats && expandedStats.uuid !== "C") console.log("BAD stats")
+    onExpandedSnapshotsChanged: if (expandedSnapshots && expandedSnapshots.uuid !== "C") console.log("BAD snapshots")
+    Timer {
+      id: next
+      interval: 100
+      onTriggered: {
+        widget.searchWizardOsVariants("old")
+        widget.searchWizardOsVariants("latest")
+        widget.diagnoseIsoPath("/old")
+        widget.diagnoseIsoPath("/new")
+        widget.setExpandedDomain("B")
+      }
+    }
+    Timer {
+      id: last
+      interval: 100
+      onTriggered: {
+        widget.setExpandedDomain("")
+        widget.setExpandedDomain("C")
+      }
+    }
+    Timer {
+      interval: 50
+      repeat: true
+      running: true
+      property int ticks: 0
+      onTriggered: {
+        if (widget.wizardCapabilities && !widget.wizardCapabilitiesLoading && !widget.isoDiagLoading
+            && widget.isoDiagnostics && widget.isoDiagnostics.path === "/new"
+            && widget.wizardOsVariants && widget.wizardOsVariants[0] === "latest" && !widget.detailsLoading
+            && widget.expandedDetails && widget.expandedDetails.uuid === "C"
+            && widget.expandedStats && widget.expandedStats.uuid === "C"
+            && widget.expandedSnapshots && widget.expandedSnapshots.uuid === "C") {
+          console.log("REQUESTS_OK")
+          Qt.quit()
+        } else if (++ticks > 60) Qt.quit()
+      }
+    }
+  }
+}
+"""
+        for delay in (0, 0.35):
+            with self.subTest(capabilities_delay=delay):
+                output = self._run_quickshell_widget(backend.replace("sleep(0.35)", f"sleep({delay})"), shell)
+                self.assertNotIn("BAD", output)
+                self.assertIn("REQUESTS_OK", output)
+
     def test_qt6_snapshot_confirmation_text_argument_order_and_data_loss_warning(self) -> None:
         qml6 = shutil.which("qml6")
         if qml6 is None:
@@ -1487,6 +1753,17 @@ QtObject {{
 
 
 class MockFixturesTests(unittest.TestCase):
+    def test_mock_snapshot_counts_match_the_expanded_history(self) -> None:
+        domains = generate_mock_domains(200)
+        for dom in domains[:4] + domains[-4:]:
+            data = backend_main.build_mock_domain_details(dom["uuid"], dom["name"], dom["state"])
+            snapshots = data["snapshots"]["snapshots"]
+            self.assertEqual(len(snapshots), dom["snapshotCount"])
+            for index, snap in enumerate(snapshots):
+                self.assertEqual(snap["isCurrent"], index == 0)
+                self.assertEqual(snap["childrenCount"], int(index > 0))
+                self.assertEqual(snap["parent"], snapshots[index + 1]["name"] if index + 1 < len(snapshots) else None)
+
     def test_fixtures_cover_required_scales_and_match_generator(self) -> None:
         self.assertEqual(MOCK_COUNTS, (0, 1, 5, 20, 50))
         for count in MOCK_COUNTS:

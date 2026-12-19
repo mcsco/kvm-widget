@@ -48,44 +48,12 @@ def _check_managed_save(dom: Any, libvirt_mod: Any) -> tuple[bool, str | None]:
         return False, f"Unable to verify managed-save state: {exc}"
 
 
-def _extract_writable_disk_targets(xml_text: str) -> tuple[list[str], list[str], str | None]:
-    """Extract writable disk targets vs. read-only/non-disk targets from domain XML."""
-    try:
-        root = ET.fromstring(xml_text)
-    except ET.ParseError:
-        return [], [], "Unable to parse domain XML to inspect writable disks."
-
-    writable_targets: list[str] = []
-    excluded_targets: list[str] = []
-
-    devices = root.find("devices")
-    if devices is None:
-        return writable_targets, excluded_targets, None
-
-    for disk in devices.findall("disk"):
-        device = disk.attrib.get("device", "disk")
-        target = disk.find("target")
-        dev_name = target.attrib.get("dev", "").strip() if target is not None else ""
-        is_readonly = disk.find("readonly") is not None
-
-        if device != "disk" or is_readonly:
-            if dev_name:
-                excluded_targets.append(dev_name)
-            continue
-
-        if not dev_name:
-            return [], [], "A writable disk is missing its target device name."
-        writable_targets.append(dev_name)
-
-    return writable_targets, excluded_targets, None
-
-
 def _inspect_domain_disks_for_snapshot(
     xml_text: str,
     *,
-    require_qcow2: bool,
+    creation_uri: str | None = None,
 ) -> tuple[list[str], list[str], str | None]:
-    """Validate snapshot policy on every writable disk and classify targets.
+    """Classify storage for creation and revert, checking new snapshot policy only on creation.
 
     Returns ``(writable_targets, excluded_targets, error_reason)``.
     """
@@ -107,13 +75,24 @@ def _inspect_domain_disks_for_snapshot(
         dev_name = target.attrib.get("dev", "").strip() if target is not None else ""
         is_readonly = disk.find("readonly") is not None
 
-        if device != "disk" or is_readonly:
+        if is_readonly:
             if dev_name:
                 excluded_targets.append(dev_name)
             continue
 
         if not dev_name:
             return [], [], "A writable disk is missing its target device name."
+
+        if device != "disk":
+            return (
+                [],
+                [],
+                f"The widget cannot snapshot writable {device} device '{dev_name}'. "
+                "Manage this VM in virt-manager.",
+            )
+        writable_targets.append(dev_name)
+        if creation_uri is None:
+            continue
 
         policy = disk.attrib.get("snapshot", "").strip().lower()
         if policy == "external":
@@ -135,7 +114,7 @@ def _inspect_domain_disks_for_snapshot(
                 f"Writable disk '{dev_name}' has unsupported snapshot policy '{policy}'.",
             )
 
-        if require_qcow2:
+        if creation_uri == PRODUCTION_URI:
             driver = disk.find("driver")
             driver_type = (driver.attrib.get("type", "") if driver is not None else "").lower()
             if driver_type != "qcow2":
@@ -146,8 +125,6 @@ def _inspect_domain_disks_for_snapshot(
                     f"Internal snapshots require qcow2 writable disks (found '{shown}' on '{dev_name}').",
                 )
 
-        writable_targets.append(dev_name)
-
     return writable_targets, excluded_targets, None
 
 
@@ -155,11 +132,16 @@ def _verify_snapshot_disk_coverage(
     parsed_snap: dict[str, Any],
     writable_targets: list[str],
 ) -> str | None:
-    """Require explicit ``internal`` coverage for every expected writable disk."""
-    if not writable_targets:
-        return None
+    """Require internal coverage for writable disks in both domain definitions."""
+    expected = list(writable_targets)
+    embedded_xml = parsed_snap.get("embeddedDomainXml")
+    if embedded_xml:
+        embedded, _, error = _inspect_domain_disks_for_snapshot(embedded_xml)
+        if error:
+            return error
+        expected.extend(dev for dev in embedded if dev not in expected)
     policies = parsed_snap.get("diskPolicies") or {}
-    for dev in writable_targets:
+    for dev in expected:
         if dev not in policies:
             return f"Snapshot is missing explicit coverage for writable disk '{dev}'."
         pol = policies[dev]
@@ -216,7 +198,7 @@ def _evaluate_create_support(
 
     writable, excluded, disk_err = _inspect_domain_disks_for_snapshot(
         xml_text,
-        require_qcow2=(uri == PRODUCTION_URI),
+        creation_uri=uri,
     )
     if disk_err:
         return False, "SNAPSHOT_UNSUPPORTED", disk_err, [], []
@@ -381,18 +363,8 @@ def _serialize_snapshot(
     if writable_targets_error:
         coverage_error = writable_targets_error
     elif parsed is not None:
-        union_writable: list[str] = list(writable_targets or [])
+        coverage_error = _verify_snapshot_disk_coverage(parsed, writable_targets or [])
         embedded_xml = parsed.get("embeddedDomainXml")
-        if embedded_xml:
-            emb_writable, _emb_excl, emb_err = _extract_writable_disk_targets(embedded_xml)
-            if emb_err:
-                coverage_error = emb_err
-            else:
-                for dev in emb_writable:
-                    if dev not in union_writable:
-                        union_writable.append(dev)
-        if coverage_error is None and union_writable:
-            coverage_error = _verify_snapshot_disk_coverage(parsed, union_writable)
 
         if coverage_error is None and current_domain_xml:
             if not embedded_xml:
@@ -585,6 +557,9 @@ def _revalidate_before_mutation(
                 f"Unable to read inactive domain XML before snapshot revert: {exc}",
                 details={"uuid": domain_uuid, "snapshot": snapshot_name},
             ) from exc
+        _, _, storage_error = _inspect_domain_disks_for_snapshot(fresh_dom_xml)
+        if storage_error:
+            raise BackendError("SNAPSHOT_UNSUPPORTED", storage_error, details={"uuid": domain_uuid})
         mismatches = compare_domain_disks_to_snapshot(fresh_dom_xml, embedded_xml)
         if mismatches:
             raise BackendError(
@@ -619,7 +594,7 @@ def list_snapshots(uri: str, domain_uuid: str) -> dict[str, Any]:
         can_create, _create_code, create_reason, _w, _e = _evaluate_create_support(
             uri, dom, xml_text, dom_state, libvirt
         )
-        writable_targets, _excluded_targets, targets_err = _extract_writable_disk_targets(xml_text)
+        writable_targets, _excluded_targets, targets_err = _inspect_domain_disks_for_snapshot(xml_text)
 
         try:
             raw_snaps = dom.listAllSnapshots(0)
@@ -696,7 +671,8 @@ def create_snapshot(
         dom = _lookup_domain_by_uuid(conn, normalized, libvirt)
         dom_name = dom.name()
         dom_state = _domain_state_name(dom)
-        xml_text = dom.XMLDesc(0)
+        inactive_flag = int(getattr(libvirt, "VIR_DOMAIN_XML_INACTIVE", 2)) if dom.isPersistent() else 0
+        xml_text = dom.XMLDesc(inactive_flag)
 
         can_create, err_code, reason, writable_targets, excluded_targets = _evaluate_create_support(
             uri, dom, xml_text, dom_state, libvirt
@@ -740,7 +716,13 @@ def create_snapshot(
 
         snap_xml = ET.tostring(snap_root, encoding="unicode")
 
-        # Final offline recheck immediately before snapshotCreateXML
+        # A device may have been added or made writable while the plan was built.
+        if dom.XMLDesc(inactive_flag) != xml_text:
+            raise BackendError(
+                "CONFIG_CHANGED",
+                "VM configuration changed before snapshot creation. Refresh and retry.",
+                details={"uuid": normalized},
+            )
         if _domain_state_name(dom) != "shutoff":
             raise BackendError(
                 "INVALID_STATE",
@@ -827,7 +809,7 @@ def revert_snapshot(
         persistent = bool(dom.isPersistent())
         inactive_flag = int(getattr(libvirt, "VIR_DOMAIN_XML_INACTIVE", 2))
         xml_text = dom.XMLDesc(inactive_flag) if persistent else dom.XMLDesc(0)
-        writable_targets, _excluded_targets, targets_err = _extract_writable_disk_targets(xml_text)
+        writable_targets, _excluded_targets, targets_err = _inspect_domain_disks_for_snapshot(xml_text)
 
         try:
             snap = dom.snapshotLookupByName(snapshot_name, 0)
@@ -849,7 +831,7 @@ def revert_snapshot(
             has_managed_save=has_managed_save,
             managed_save_error=ms_err,
         )
-        if not info["metadataReadable"] or ms_err or targets_err:
+        if not info["metadataReadable"] or ms_err:
             raise BackendError(
                 "DEPENDENCY_CHECK_FAILED",
                 info["revertBlockedReason"] or "Snapshot metadata is unreadable; revert aborted.",

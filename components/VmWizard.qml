@@ -10,7 +10,8 @@ Rectangle {
   property var capabilities: null
   property bool capabilitiesLoading: false
   property string capabilitiesError: ""
-  property var osVariants: []
+  property var osVariants: null
+  property bool osSearchLoading: false
   property var isoDiagnostics: null
   property bool isoDiagLoading: false
   property var pickedIsoFile: null // { path, seq }
@@ -34,7 +35,7 @@ Rectangle {
   property string draftName: ""
   property string draftOsSearch: ""
   property string draftOsVariant: "generic"
-  property string draftOsName: "Generic / Other OS"
+  property string draftOsName: tr("wizard.genericOs")
   property string draftOsFamily: "other"
   property string draftVcpus: "2"
   property string draftMemoryMiB: "2048"
@@ -83,9 +84,12 @@ Rectangle {
   }
   readonly property var discoveredNetworks: (capabilities && Array.isArray(capabilities.networks)) ? capabilities.networks : []
   readonly property var discoveredBridges: (capabilities && Array.isArray(capabilities.bridges)) ? capabilities.bridges : []
-  readonly property var visibleOsVariants: (Array.isArray(osVariants) && osVariants.length > 0)
-    ? osVariants
-    : ((capabilities && Array.isArray(capabilities.osVariants)) ? capabilities.osVariants : [])
+  readonly property var visibleOsVariants: {
+    if (osSearchLoading) return []
+    if (Array.isArray(osVariants)) return osVariants
+    if (draftOsSearch.trim() !== "") return []
+    return capabilities && Array.isArray(capabilities.osVariants) ? capabilities.osVariants : []
+  }
 
   readonly property string trimmedName: draftName.trim()
   readonly property bool nameSyntaxValid: /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(trimmedName)
@@ -141,7 +145,7 @@ Rectangle {
         .replace("%2", formatBytes(createPlan.spaceSummary.availableBytes))
     : ""
 
-  readonly property var activeIsoDiag: (isoDiagnostics && String(isoDiagnostics.path || "") === draftIsoPath)
+  readonly property var activeIsoDiag: (isoDiagnostics && BackendState.sameLocalPath(isoDiagnostics.path, draftIsoPath))
     ? isoDiagnostics
     : null
 
@@ -190,10 +194,10 @@ Rectangle {
       if (_isWin11OrNewer(draftOsVariant)) {
         draftFirmware = uefiAvailable ? "uefi" : "bios"
         draftTpm = swtpmAvailable
-        if (!uefiAvailable) warnings.push("Windows 11 requires UEFI (edk2-ovmf not detected on this host).")
-        if (!swtpmAvailable) warnings.push("Windows 11 requires TPM 2.0 (swtpm not installed on this host).")
+        if (!uefiAvailable) warnings.push(tr("wizard.win11Uefi"))
+        if (!swtpmAvailable) warnings.push(tr("wizard.win11Tpm"))
       }
-      warnings.push("Windows defaults to SATA disk and e1000e NIC because standard Windows installers do not bundle VirtIO drivers.")
+      warnings.push(tr("wizard.windowsDrivers"))
     } else {
       draftDiskBus = "virtio"
       draftNicModel = "virtio"
@@ -263,7 +267,7 @@ Rectangle {
     draftName = ""
     draftOsSearch = ""
     draftOsVariant = "generic"
-    draftOsName = "Generic / Other OS"
+    draftOsName = tr("wizard.genericOs")
     draftOsFamily = "other"
     draftVcpus = "2"
     draftMemoryMiB = "2048"
@@ -641,9 +645,10 @@ Rectangle {
             }
 
             Text {
-              visible: wizard.visibleOsVariants.length === 0
+              visible: wizard.visibleOsVariants.length === 0 && !wizard.capabilitiesLoading
               Layout.fillWidth: true
-              text: wizard.tr("wizard.osNoMatches")
+              text: wizard.osSearchLoading ? wizard.tr("wizard.osSearching")
+                : wizard.tr(Array.isArray(wizard.osVariants) ? "wizard.osNoMatches" : "wizard.osUnavailable")
               textFormat: Text.PlainText
               font.family: wizard.fontFamily
               font.pixelSize: Style.font.bodySmall

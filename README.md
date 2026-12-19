@@ -121,7 +121,18 @@ Then enable **KVM Manager** (`net.cloudadrift.kvm-widget`) on your Omarchy bar v
 - If a clone, VM creation, or OVA/VMDK import fails or is cancelled, destination `.qcow2` images and libvirt domain definitions are intentionally preserved and listed under **Partial artifacts** so existing data is never deleted automatically.
 - Exclusively job-owned staging files are cleaned up automatically only after inode/UID/size/mtime ownership verification; if any staging directory or file was modified externally or could not be removed, its path is reported in `residualStagingDirs` / `cleanupWarnings` for manual inspection and removal.
 
-## Known Scope Boundaries (v0.1.1)
+## v0.1.2 release notes
+
+- The widget blocks snapshot creation and revert when it finds a writable LUN, floppy or other unsupported disk device. Read-only media can stay attached. Use `virt-manager` to inspect unsupported configurations.
+- Reopening **Undefine** or switching VMs starts a fresh storage check. Confirm stays disabled until the current VM's keep-storage plan passes.
+- OS search and ISO checks can run while the wizard loads. Switching VMs discards outstanding detail, statistics and snapshot replies.
+- VM creation and import require an installed OS short ID or `generic`. An invalid ID leaves the destination free for a corrected retry. Convert-only imports skip this check.
+- Clone, create and import jobs have a one-hour default time limit. If recovery stalls, the widget reports that it could not verify cleanup. Check the VM, destination files and running tools before retrying.
+- Expand a VM to fetch its snapshot count. The card keeps the last known count after collapse, including zero. Reopen the drawer to refresh changes made in other tools.
+- The wizard and importer recognize equivalent paths containing repeated slashes or `./`, including during ISO checks. Spaces in file and directory names remain significant.
+- OS search distinguishes an empty result from an unavailable catalog. Clear the search to restore the default choices. Windows installation warnings now use the translation catalog.
+
+## Known Scope Boundaries (v0.1.2)
 
 - **Undefine + delete storage** is disabled (`FEATURE_DISABLED`). Use **Undefine (keep storage)** and remove disk files manually or via `virt-manager`.
 - **Automated existing-VM storage migration** is deferred past v1; create/select a preferred directory pool for new VMs or use **Disk Relink** after moving disk images manually.

@@ -88,7 +88,8 @@ BarWidget {
   property var wizardCapabilities: null
   property bool wizardCapabilitiesLoading: false
   property string wizardCapabilitiesError: ""
-  property var wizardOsVariants: []
+  property var wizardOsVariants: null
+  property bool wizardOsSearchLoading: false
   property var isoDiagnostics: null
   property bool isoDiagLoading: false
   property var pickedIsoFile: null // { path, seq } | null
@@ -106,10 +107,7 @@ BarWidget {
   property var createJob: BackendState.createIdleCreateVmJob()
   readonly property bool createActive: BackendState.isCreateVmJobActive(createJob)
   property bool _createCancelRequested: false
-  property string _wizardAuxKind: "" // caps | os_variants | iso_diag
-  property string _wizardAuxStdout: ""
-  property string _wizardAuxStderr: ""
-  property bool _wizardAuxTimedOut: false
+  property var _wizardSearch: null
 
   // Phase 6: OVA/VMDK importer plan & persistent background streaming import job
   property var pickedImportFile: null // { path, seq } | null
@@ -167,6 +165,7 @@ BarWidget {
   property var expandedDetails: null
   property var expandedStats: null
   property var expandedSnapshots: null
+  property var snapshotCounts: ({})
   property bool detailsLoading: false
   property string detailsError: ""
 
@@ -236,6 +235,12 @@ BarWidget {
     if (nextSig !== _domainsSignature) {
       _domainsSignature = nextSig
       domains = _state.domains
+      var retained = {}
+      for (var i = 0; i < domains.length; ++i) {
+        var uuid = domains[i].uuid
+        if (snapshotCounts[uuid] !== undefined) retained[uuid] = snapshotCounts[uuid]
+      }
+      snapshotCounts = retained
     }
     hasInventory = _state.hasInventory
     inventoryStale = _state.inventoryStale
@@ -315,15 +320,100 @@ BarWidget {
     backendProc.running = true
   }
 
-  // ---- On-expand VM Details, Snapshots & 2.5s Live Stats
-  property string _detailsTargetUuid: ""
-  property string _detailsStep: "" // details | snapshots | mock_all
-  property string _detailsStdout: ""
-  property string _detailsStderr: ""
-  property bool _detailsTimedOut: false
+  // Each independent read has its own process. Wait for cancelled output to
+  // drain before starting the newest queued request on that process.
+  component ReadRequest: Process {
+    id: reader
+    property int sequence: 0
+    property var current: null
+    property var queued: null
+    property bool timedOut: false
+    property string output: ""
+    property string diagnostic: ""
+    signal completed(var request, var data, string error)
 
-  property string _statsStdout: ""
-  property bool _statsBusy: false
+    property Timer watchdog: Timer {
+      onTriggered: {
+        reader.timedOut = true
+        reader.running = false
+      }
+    }
+
+    function cancel() {
+      current = null
+      queued = null
+      watchdog.stop()
+      if (running) running = false
+    }
+
+    function request(action, params, timeout) {
+      cancel()
+      queued = { id: action + "-" + (++sequence), action: action, params: params, timeout: timeout }
+      if (!running) startQueued()
+    }
+
+    function startQueued() {
+      current = queued
+      queued = null
+      output = ""
+      diagnostic = ""
+      timedOut = false
+      command = ["python3", root.backendScript]
+      stdinEnabled = true
+      watchdog.interval = (current.timeout + 2) * 1000
+      watchdog.restart()
+      running = true
+    }
+
+    onStarted: {
+      if (current) write(JSON.stringify(current) + "\n")
+      stdinEnabled = false
+    }
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: reader.output = text
+    }
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: reader.diagnostic = text
+    }
+    onExited: function(exitCode) {
+      watchdog.stop()
+      var req = current
+      current = null
+      if (queued) {
+        startQueued()
+        return
+      }
+      if (!req) return
+      var parsed = null
+      try { parsed = JSON.parse(output) } catch (e) {}
+      var error = ""
+      if (timedOut) error = strings.t("error.timeout")
+      else if (!parsed || parsed.id !== req.id) error = diagnostic.trim() || strings.t("error.invalidJson")
+      else if (exitCode !== 0 || parsed.ok !== true || !parsed.data)
+        error = (parsed.error && parsed.error.message) || strings.t("error.invalidJson")
+      completed(req, error ? null : parsed.data, error)
+    }
+  }
+
+  // ---- On-expand VM Details, Snapshots & 2.5s Live Stats
+  function updateSnapshotCount(uuid, data) {
+    var pending = String(pendingActions[uuid] || "")
+    var valid = !inventoryStale && pending.indexOf("snapshot_") !== 0 && pending !== "undefine"
+      && data && data.uuid === uuid && data.supported === true && Array.isArray(data.snapshots)
+    var count = valid ? data.snapshots.length : undefined
+    if (snapshotCounts[uuid] === count) return
+    var counts = Object.assign({}, snapshotCounts)
+    if (valid) counts[uuid] = count
+    else delete counts[uuid]
+    snapshotCounts = counts
+  }
+
+  onInventoryStaleChanged: if (inventoryStale) snapshotCounts = ({})
+  onExpandedSnapshotsChanged: {
+    if (expandedSnapshots) updateSnapshotCount(expandedUuid, expandedSnapshots)
+  }
 
   function _findDomainByUuid(uuid) {
     var list = Array.isArray(domains) ? domains : []
@@ -335,120 +425,79 @@ BarWidget {
 
   function setExpandedDomain(uuid) {
     var nextUuid = String(uuid || "")
-    if (nextUuid === "") {
-      expandedUuid = ""
-      _expandedDomSig = ""
-      expandedDetails = null
-      expandedStats = null
-      expandedSnapshots = null
-      detailsLoading = false
-      detailsError = ""
-      if (detailsProc.running) detailsProc.running = false
-      if (statsProc.running) statsProc.running = false
-      _statsBusy = false
-      return
-    }
+    detailsProc.cancel()
+    statsProc.cancel()
     expandedUuid = nextUuid
-    _expandedDomSig = BackendState.expandedDomainSignature(domains, nextUuid)
+    _expandedDomSig = nextUuid ? BackendState.expandedDomainSignature(domains, nextUuid) : ""
     expandedDetails = null
     expandedStats = null
     expandedSnapshots = null
     detailsError = ""
-    refreshExpandedDetails()
+    detailsLoading = false
+    if (nextUuid) refreshExpandedDetails()
   }
 
   function refreshExpandedDetails() {
-    if (expandedUuid === "") return
-    if (detailsProc.running) detailsProc.running = false
+    if (!expandedUuid) return
     detailsLoading = true
     detailsError = ""
-    _detailsTargetUuid = expandedUuid
-    _detailsStdout = ""
-    _detailsStderr = ""
-    _detailsTimedOut = false
-
-    var req
     if (isMockMode) {
       var dom = _findDomainByUuid(expandedUuid)
-      _detailsStep = "mock_all"
-      req = {
-        id: "mock-details",
-        action: "mock_domain_details",
-        params: {
-          uuid: expandedUuid,
-          name: dom ? String(dom.name || "mock-vm") : "mock-vm",
-          state: dom ? String(dom.state || "running") : "running"
-        },
-        timeout: 10
-      }
+      detailsProc.request("mock_domain_details", {
+        uuid: expandedUuid,
+        name: dom ? String(dom.name || "mock-vm") : "mock-vm",
+        state: dom ? String(dom.state || "running") : "running"
+      }, 10)
     } else {
-      _detailsStep = "details"
-      req = { id: "dom-details", action: "domain_details", params: { uuid: expandedUuid }, timeout: 10 }
+      detailsProc.request("domain_details", { uuid: expandedUuid }, 10)
     }
-
-    detailsProc.command = ["python3", root.backendScript]
-    detailsProc.payload = JSON.stringify(req) + "\n"
-    detailsProc.stdinEnabled = true
-    detailsTimeout.restart()
-    detailsProc.running = true
-  }
-
-  function _fetchExpandedSnapshots() {
-    if (expandedUuid === "" || expandedUuid !== _detailsTargetUuid || isMockMode) {
-      detailsLoading = false
-      return
-    }
-    _detailsStep = "snapshots"
-    _detailsStdout = ""
-    _detailsStderr = ""
-    _detailsTimedOut = false
-    var req = { id: "snap-list", action: "snapshot_list", params: { uuid: expandedUuid }, timeout: 10 }
-    detailsProc.command = ["python3", root.backendScript]
-    detailsProc.payload = JSON.stringify(req) + "\n"
-    detailsProc.stdinEnabled = true
-    detailsTimeout.restart()
-    detailsProc.running = true
   }
 
   function refreshExpandedStats() {
-    if (isMockMode || !root.opened || expandedUuid === "" || _statsBusy) return
-    _statsBusy = true
-    _statsStdout = ""
-    var req = { id: "dom-stats", action: "domain_stats", params: { uuid: expandedUuid }, timeout: 5 }
-    statsProc.command = ["python3", root.backendScript]
-    statsProc.payload = JSON.stringify(req) + "\n"
-    statsProc.stdinEnabled = true
-    statsTimeout.restart()
-    statsProc.running = true
+    if (isMockMode || !root.opened || !expandedUuid || statsProc.current || statsProc.queued) return
+    statsProc.request("domain_stats", { uuid: expandedUuid }, 5)
   }
 
   // ---- Pre-confirmation undefine inspection (exact storage targets & blockers)
   property string _planStdout: ""
   property string _planStderr: ""
   property bool _planTimedOut: false
+  property var _planActiveReq: null
+  property var _planQueuedReq: null
 
   function clearUndefinePlan() {
+    _planActiveReq = null
+    _planQueuedReq = null
+    planTimeout.stop()
+    if (planProc.running) planProc.running = false
     planLoading = false
     undefinePlan = null
     undefinePlanError = ""
   }
 
-  function fetchUndefinePlan(domainUuid, deleteStorage) {
-    if (isMockMode) return
-    if (planProc.running) planProc.running = false
+  function fetchUndefinePlan(domainUuid, requestId) {
+    clearUndefinePlan()
+    if (isMockMode || !domainUuid || !requestId) return
+    var req = {
+      id: requestId,
+      action: "domain_undefine_plan",
+      params: { uuid: String(domainUuid), deleteStorage: false },
+      timeout: 10
+    }
     planLoading = true
-    undefinePlan = null
-    undefinePlanError = ""
+    // Quickshell emits the old process's collected output during teardown.
+    if (planProc.running) {
+      _planQueuedReq = req
+      return
+    }
+    _startUndefinePlanRequest(req)
+  }
+
+  function _startUndefinePlanRequest(req) {
+    _planActiveReq = req
     _planStdout = ""
     _planStderr = ""
     _planTimedOut = false
-
-    var req = {
-      id: "plan-undefine",
-      action: "domain_undefine_plan",
-      params: { uuid: String(domainUuid), deleteStorage: deleteStorage === true },
-      timeout: 10
-    }
     planProc.command = ["python3", root.backendScript]
     planProc.payload = JSON.stringify(req) + "\n"
     planProc.stdinEnabled = true
@@ -832,49 +881,27 @@ BarWidget {
 
   // ---- Phase 5: New VM Wizard helpers ----
 
-  function _runWizardAux(kind, backendAction, paramsObj) {
-    if (wizardAuxProc.running) {
-      wizardAuxTimeout.stop()
-      wizardAuxProc.running = false
-    }
-    _wizardAuxKind = String(kind)
-    _wizardAuxStdout = ""
-    _wizardAuxStderr = ""
-    _wizardAuxTimedOut = false
-    var req = {
-      id: "wiz-" + kind + "-" + Date.now(),
-      action: backendAction,
-      params: paramsObj || ({}),
-      timeout: 12
-    }
-    wizardAuxProc.command = ["python3", root.backendScript]
-    wizardAuxProc.payload = JSON.stringify(req) + "\n"
-    wizardAuxProc.stdinEnabled = true
-    wizardAuxTimeout.restart()
-    wizardAuxProc.running = true
-  }
-
   function fetchWizardCapabilities() {
     wizardCapabilitiesLoading = true
     wizardCapabilitiesError = ""
-    if (isMockMode) {
-      _runWizardAux("caps", "mock_wizard_capabilities", {})
-    } else {
-      _runWizardAux("caps", "wizard_capabilities", {})
-    }
+    capsProc.request(isMockMode ? "mock_wizard_capabilities" : "wizard_capabilities", {}, 12)
   }
 
   function searchWizardOsVariants(queryStr) {
     var q = String(queryStr || "")
+    if (q.trim() === "") {
+      osSearchProc.cancel()
+      _wizardSearch = null
+      wizardOsSearchLoading = false
+      wizardOsVariants = null
+      return
+    }
+    _wizardSearch = q
     if (isMockMode) {
       var src = (wizardCapabilities && Array.isArray(wizardCapabilities.osVariants))
         ? wizardCapabilities.osVariants
         : []
       var ql = q.trim().toLowerCase()
-      if (ql === "") {
-        wizardOsVariants = src
-        return
-      }
       var filtered = []
       for (var i = 0; i < src.length; i++) {
         var it = src[i]
@@ -884,7 +911,9 @@ BarWidget {
       wizardOsVariants = filtered
       return
     }
-    _runWizardAux("os_variants", "wizard_os_variants", { query: q, limit: 80 })
+    wizardOsSearchLoading = true
+    wizardOsVariants = null
+    osSearchProc.request("wizard_os_variants", { query: q, limit: 80 }, 12)
   }
 
   function diagnoseIsoPath(isoPathStr) {
@@ -892,7 +921,7 @@ BarWidget {
     var p = String(isoPathStr || "")
     if (p === "") return
     isoDiagLoading = true
-    _runWizardAux("iso_diag", "wizard_diagnose_iso", { isoPath: p })
+    isoProc.request("wizard_diagnose_iso", { isoPath: p }, 12)
   }
 
   function openIsoFilePicker(initialPath) {
@@ -1272,6 +1301,8 @@ BarWidget {
     }
     var pendingMsg = strings.t("status.pending").arg(_actionLabel(actionKind)).arg(displayName)
     if (!BackendState.beginDomainAction(_state, domainUuid, actionKind, pendingMsg)) return
+    if (actionKind.indexOf("snapshot_") === 0 || actionKind === "undefine")
+      updateSnapshotCount(domainUuid, null)
     syncStateProperties()
 
     _actionTimedOut = false
@@ -1632,6 +1663,7 @@ BarWidget {
     Qt.callLater(refresh)
   }
   onMockCountChanged: {
+    snapshotCounts = ({})
     setExpandedDomain("")
     Qt.callLater(refresh)
     Qt.callLater(refreshHostResources)
@@ -1746,137 +1778,48 @@ BarWidget {
     }
   }
 
-  Timer {
-    id: detailsTimeout
-    interval: 12000
-    repeat: false
-    onTriggered: {
-      if (detailsProc.running) {
-        root._detailsTimedOut = true
-        detailsProc.running = false
-      }
-    }
-  }
-
-  Process {
+  ReadRequest {
     id: detailsProc
-    property string payload: ""
-
-    onStarted: {
-      if (stdinEnabled) {
-        write(payload)
-        payload = ""
-        stdinEnabled = false
-      }
-    }
-
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._detailsStdout = text
-    }
-
-    stderr: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._detailsStderr = text
-    }
-
-    onExited: function(exitCode) {
-      detailsTimeout.stop()
-      if (root._detailsTargetUuid !== root.expandedUuid) {
+    onCompleted: function(req, data, error) {
+      var uuid = req.params.uuid
+      if (uuid !== root.expandedUuid) return
+      var mock = req.action === "mock_domain_details"
+      var matches = data && (mock
+        ? [data.details, data.stats, data.snapshots].every(function(d) { return d && d.uuid === uuid })
+        : data.uuid === uuid)
+      if (!matches) {
+        if (mock || req.action === "snapshot_list") root.updateSnapshotCount(uuid, null)
         root.detailsLoading = false
-        return
-      }
-      if (root._detailsTimedOut) {
-        root._detailsTimedOut = false
-        root.detailsLoading = false
-        root.detailsError = strings.t("error.timeout")
+        root.detailsError = error || strings.t("error.invalidJson")
         BackendState.evaluateHardwareReconcileDeadlines(root._state, Date.now(), root._hwReconcileMessages())
-        BackendState.handleHardwareReconcileReloadFailed(root._state, root._detailsTargetUuid, root.detailsError)
+        BackendState.handleHardwareReconcileReloadFailed(root._state, uuid, root.detailsError)
         root.syncStateProperties()
         return
       }
-      var parsed = null
-      try {
-        parsed = JSON.parse(String(root._detailsStdout || "").trim())
-      } catch (e) {
+      if (mock) {
+        root.expandedDetails = data.details
+        root.expandedStats = data.stats
+        root.expandedSnapshots = data.snapshots
         root.detailsLoading = false
-        root.detailsError = root._detailsStderr.trim() || strings.t("error.invalidJson")
-        BackendState.evaluateHardwareReconcileDeadlines(root._state, Date.now(), root._hwReconcileMessages())
-        BackendState.handleHardwareReconcileReloadFailed(root._state, root._detailsTargetUuid, root.detailsError)
-        root.syncStateProperties()
-        return
-      }
-      if (!parsed || parsed.ok !== true) {
-        root.detailsLoading = false
-        root.detailsError = (parsed && parsed.error && parsed.error.message)
-          ? String(parsed.error.message)
-          : strings.t("error.invalidJson")
-        BackendState.evaluateHardwareReconcileDeadlines(root._state, Date.now(), root._hwReconcileMessages())
-        BackendState.handleHardwareReconcileReloadFailed(root._state, root._detailsTargetUuid, root.detailsError)
-        root.syncStateProperties()
-        return
-      }
-      var data = parsed.data || ({})
-      if (root._detailsStep === "mock_all") {
-        root.expandedDetails = data.details || null
-        root.expandedStats = data.stats || null
-        root.expandedSnapshots = data.snapshots || null
-        root.detailsLoading = false
-      } else if (root._detailsStep === "details") {
+      } else if (req.action === "domain_details") {
         root.expandedDetails = data
-        BackendState.reconcileHardwareDetails(
-          root._state,
-          root._detailsTargetUuid,
-          data,
-          Date.now(),
-          root._hwReconcileMessages()
-        )
+        BackendState.reconcileHardwareDetails(root._state, uuid, data, Date.now(), root._hwReconcileMessages())
         root.syncStateProperties()
-        root._fetchExpandedSnapshots()
+        if (root.expandedUuid !== uuid) return
+        detailsProc.request("snapshot_list", { uuid: uuid }, 10)
         Qt.callLater(root.refreshExpandedStats)
-      } else if (root._detailsStep === "snapshots") {
+      } else {
         root.expandedSnapshots = data
         root.detailsLoading = false
       }
     }
   }
 
-  Timer {
-    id: statsTimeout
-    interval: 6000
-    repeat: false
-    onTriggered: {
-      if (statsProc.running) statsProc.running = false
-    }
-  }
-
-  Process {
+  ReadRequest {
     id: statsProc
-    property string payload: ""
-
-    onStarted: {
-      if (stdinEnabled) {
-        write(payload)
-        payload = ""
-        stdinEnabled = false
-      }
-    }
-
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._statsStdout = text
-    }
-
-    onExited: function(exitCode) {
-      statsTimeout.stop()
-      root._statsBusy = false
-      if (root.expandedUuid === "") return
-      try {
-        var parsed = JSON.parse(String(root._statsStdout || "").trim())
-        if (parsed && parsed.ok === true && parsed.data && parsed.data.uuid === root.expandedUuid) {
-          root.expandedStats = parsed.data
-        }
-      } catch (e) {}
+    onCompleted: function(req, data, error) {
+      if (data && data.uuid === req.params.uuid && data.uuid === root.expandedUuid)
+        root.expandedStats = data
     }
   }
 
@@ -1916,6 +1859,15 @@ BarWidget {
 
     onExited: function(exitCode) {
       planTimeout.stop()
+      var active = root._planActiveReq
+      root._planActiveReq = null
+      if (root._planQueuedReq !== null) {
+        var nextReq = root._planQueuedReq
+        root._planQueuedReq = null
+        root._startUndefinePlanRequest(nextReq)
+        return
+      }
+      if (!active) return
       root.planLoading = false
       if (root._planTimedOut) {
         root._planTimedOut = false
@@ -1924,13 +1876,16 @@ BarWidget {
       }
       try {
         var parsed = JSON.parse(String(root._planStdout || "").trim())
-        if (parsed && parsed.ok === true && parsed.data) {
-          root.undefinePlan = parsed.data
-          root.undefinePlanError = ""
-        } else {
-          root.undefinePlanError = (parsed && parsed.error && parsed.error.message)
+        if (!parsed || parsed.id !== active.id) {
+          root.undefinePlanError = strings.t("error.invalidJson")
+        } else if (parsed.ok !== true) {
+          root.undefinePlanError = (parsed.error && parsed.error.message)
             ? String(parsed.error.message)
             : strings.t("error.invalidJson")
+        } else if (exitCode !== 0 || !parsed.data || parsed.data.uuid !== active.params.uuid || parsed.data.deleteStorage !== false) {
+          root.undefinePlanError = strings.t("error.invalidJson")
+        } else {
+          root.undefinePlan = Object.assign({}, parsed.data, { requestId: active.id })
         }
       } catch (e) {
         root.undefinePlanError = root._planStderr.trim() || strings.t("error.invalidJson")
@@ -2380,73 +2335,31 @@ BarWidget {
 
   // ---- Phase 5: Wizard auxiliary, plan inspection, and persistent streaming create processes ----
 
-  Timer {
-    id: wizardAuxTimeout
-    interval: 12000
-    repeat: false
-    onTriggered: {
-      if (wizardAuxProc.running) {
-        root._wizardAuxTimedOut = true
-        wizardAuxProc.running = false
-      }
+  ReadRequest {
+    id: capsProc
+    onCompleted: function(req, data, error) {
+      root.wizardCapabilitiesLoading = false
+      root.wizardCapabilitiesError = error
+      if (!data) return
+      root.wizardCapabilities = data
+      if (root.isMockMode && root._wizardSearch !== null)
+        root.searchWizardOsVariants(root._wizardSearch)
     }
   }
 
-  Process {
-    id: wizardAuxProc
-    property string payload: ""
-
-    onStarted: {
-      if (stdinEnabled) {
-        write(payload)
-        payload = ""
-        stdinEnabled = false
-      }
+  ReadRequest {
+    id: osSearchProc
+    onCompleted: function(req, data, error) {
+      root.wizardOsVariants = data && Array.isArray(data.variants) ? data.variants : null
+      root.wizardOsSearchLoading = false
     }
+  }
 
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._wizardAuxStdout = text
-    }
-
-    stderr: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._wizardAuxStderr = text
-    }
-
-    onExited: function(exitCode) {
-      wizardAuxTimeout.stop()
-      var kind = root._wizardAuxKind
-      if (kind === "caps") root.wizardCapabilitiesLoading = false
-      if (kind === "iso_diag") root.isoDiagLoading = false
-      if (root._wizardAuxTimedOut) {
-        root._wizardAuxTimedOut = false
-        if (kind === "caps") root.wizardCapabilitiesError = strings.t("error.timeout")
-        return
-      }
-      var parsed = null
-      try {
-        parsed = JSON.parse(String(root._wizardAuxStdout || "").trim())
-      } catch (e) {
-        if (kind === "caps") root.wizardCapabilitiesError = root._wizardAuxStderr.trim() || strings.t("error.invalidJson")
-        return
-      }
-      if (!parsed || parsed.ok !== true || !parsed.data) {
-        var msg = (parsed && parsed.error && parsed.error.message)
-          ? String(parsed.error.message)
-          : strings.t("error.invalidJson")
-        if (kind === "caps") root.wizardCapabilitiesError = msg
-        return
-      }
-      if (kind === "caps") {
-        root.wizardCapabilities = parsed.data
-        root.wizardOsVariants = Array.isArray(parsed.data.osVariants) ? parsed.data.osVariants : []
-        root.wizardCapabilitiesError = ""
-      } else if (kind === "os_variants") {
-        root.wizardOsVariants = Array.isArray(parsed.data.variants) ? parsed.data.variants : []
-      } else if (kind === "iso_diag") {
-        root.isoDiagnostics = parsed.data
-      }
+  ReadRequest {
+    id: isoProc
+    onCompleted: function(req, data, error) {
+      root.isoDiagLoading = false
+      root.isoDiagnostics = data
     }
   }
 

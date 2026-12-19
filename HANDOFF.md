@@ -1,6 +1,38 @@
 # HANDOFF.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
 ## Current Status
+- **v0.1.2 is prepared and verified locally.** The installed and published version remains v0.1.1. See [TASKS.md](TASKS.md) for validation and remaining work.
+
+### Release preparation — v0.1.2 (2026-12-18)
+
+- Updated the manifest and README. The source archive contains all 63 Git files, including `backend/job_deadline.py`, the executable converter and all five screenshots. Checked file contents, executable flags and the archive checksum.
+- A clean clone passed all 220 tests with resource warnings treated as errors, manifest validation and the 56×26 mock bar preview. Verified the overview, details, wizard, importer and OS search states in a separate Quickshell window on Hyprland.
+- Tested `omarchy plugin add --enable`, mock inventory, disable and removal from a local Git URL with a temporary home and Omarchy's plugin registry in an offscreen Quickshell harness. The sandbox initially blocked IPC. After enabling local IPC, the smoke check needed to read the backend's `data` field instead of `result`. The full rerun passed.
+- No live QEMU acceptance run, installed plugin update, tag, push or Forgejo release was performed.
+
+### Milestone 3 — Panel accuracy and release checks (2026-12-18)
+
+- Regression tests reproduced plan mismatches for equivalent paths and the default OS list appearing after an empty search. ISO diagnostics and create and import plans now ignore redundant separators and dot segments while preserving whitespace. The wizard distinguishes loading, empty and unavailable results and translates Windows guidance.
+- VM cards cache known snapshot counts by UUID without additional polling. The live preview exposed a mock VM with zero snapshots in inventory and two in the drawer. Generated histories now match their inventory counts.
+- Verified the working tree on Hyprland in an isolated Quickshell instance with Omarchy components. Inspected the matching Undefine plan and cancelled it. Return alone did not select the temporary ISO in Zenity. Entering its full path selected the file, preserved the space in its name and restored keyboard focus to the open panel's search field.
+- Refreshed four mock panel screenshots. All 220 tests passed with resource warnings treated as errors. Manifest validation, the 56×26 bar preview and `git diff --check` passed. The installed plugin and live VMs were unchanged.
+
+### Milestone 2 — Reliability (2026-12-18)
+
+- Quickshell now runs wizard capabilities, OS search and ISO diagnostics independently. Each read checks its request ID. Drawer reads also check VM identity and discard replies after switches or collapse.
+- Creation and VM import check exact installed OS short IDs, with `generic` available as a fallback. Imports recheck before publishing converted disks. Convert-only work does not need the catalog.
+- Clone, create and import use one monotonic deadline per job, defaulting to one hour. Expiry follows the existing process group cancellation and artifact reporting paths. If the streaming helper stalls for ten more seconds, its watchdog reports unconfirmed termination and unknown artifacts. Check running tools and storage before retrying in that case.
+- Regression checks reproduced stale replies, acceptance of misspelled OS IDs and ignored stream timeouts. Verified both wizard reply orders, rapid drawer changes, retry after OS catalog changes, silent and logging subprocesses, partial disk preservation, staging cleanup and a blocked preflight.
+- All 217 tests passed with resource warnings treated as errors. The manifest and 56×26 mock bar preview passed. A separate Quickshell smoke check loaded mock VM details, stats, snapshots and filtered OS choices together. No live VM operations or installed plugin changes were made.
+
+### Milestone 1 — Data integrity (2026-12-18)
+
+- Snapshot checks now distinguish read-only media from unsupported writable devices. Creation and revert recheck the VM definition before mutation. Verification includes the snapshot's embedded storage. Eligible leaf snapshots remain deletable.
+- Undefine discards cancelled and superseded inspections. The widget and panel check the request ID, VM UUID and keep-storage policy. Confirm also requires write access. Storage deletion remains disabled.
+- The original code missed writable LUNs and floppies and allowed a delayed plan to appear under a different VM. Regression tests exercise both failures. The first full run exposed a mock setup error in the post-create test. After fixing the fixture, all 213 tests passed with resource warnings treated as errors.
+- Manifest validation and the 56×26 mock bar preview passed. Checked matching and stale confirmations offscreen, then captured a matching confirmation in an isolated Qt window on Hyprland. The popup used mock data and shell components. No production VM operations or installed plugin changes were made.
+
+## Latest release
 - [KVM Manager v0.1.1](https://git.cloudadrift.net/mcsco/kvm-widget/releases/tag/v0.1.1) is published on Forgejo (release 49). It includes the approved popup layout and refreshed mock screenshots. The VM backend and bar indicator are unchanged.
 - Pushed `main` and annotated tag `v0.1.1` atomically. Verified commit `66c2944` over public HTTPS and checked all five release downloads against the tagged files.
 - The installed preview matched the release QML. Omarchy updated the enabled plugin to a clean checkout of `v0.1.1`. Manifest validation passed and the live 488-pixel popup opened and closed successfully.
@@ -36,7 +68,7 @@
 ## Documented Release Limitations (v0.1.0)
 - `Undefine + delete storage` remains intentionally disabled (`FEATURE_DISABLED`).
 - Automated existing-VM storage migration remains deferred past v1.
-- Interactive GUI file selection inside a live Zenity dialog and Omarchy panel focus restoration after dialog close remain a manual desktop check (`zenity --file-selection` argv launch and cancellation verified on Wayland; `kdialog` not installed on host).
+- Milestone 3 completed the outstanding Zenity selection and focus check. The optional `kdialog` fallback remains unverified on this host.
 
 ## v0.1.1 popup layout (2026-12-18)
 - Widened the popup to 488 logical pixels with 20 pixels of padding at default scale. Increased text sizes, card spacing and control heights throughout the popup. The collapsed list fits whole cards within its height cap.
@@ -46,4 +78,4 @@
 - The user approved the installed preview. The release includes the same nine QML files.
 
 ## Next Step
-The outstanding manual desktop check is to select a file in Zenity and verify that keyboard focus returns to the Omarchy panel.
+Once publication is approved, tag the verified commit as `v0.1.2`, publish it on Forgejo and verify the public checkout and release assets. Milestone 4 targets v0.2.0.

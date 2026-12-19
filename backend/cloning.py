@@ -66,6 +66,7 @@ from backend.domains import (
     _lookup_domain_by_uuid,
     open_connection,
 )
+from backend.job_deadline import JobDeadline
 from backend.validation import (
     BackendError,
     validate_path,
@@ -1709,11 +1710,13 @@ def run_clone_job(
     storage_dir: Any = None,
     custom_files: dict[str, str] | None = None,
     emit: Callable[[dict[str, Any]], None],
+    timeout: float | None = None,
     cancel_check: Callable[[], bool] | None = None,
     cancel_grace_seconds: float = DEFAULT_CANCEL_GRACE_SECONDS,
     kill_wait_seconds: float = 1.0,
 ) -> dict[str, Any]:
     """Execute a validated asynchronous ``virt-clone`` job with bounded process-group cancellation and full verification."""
+    deadline = JobDeadline(timeout, cancel_check)
     libvirt = _import_libvirt()
     normalized = validate_uuid(domain_uuid)
     clean_new_name = validate_resource_name(new_name)
@@ -1777,7 +1780,7 @@ def run_clone_job(
         if nvram_plan is not None:
             planned_dest_paths.append(nvram_plan["destPath"])
 
-        if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+        if cancel_event.is_set() or deadline():
             raise BackendError(
                 "CLONE_CANCELLED",
                 f"Clone of '{plan['sourceName']}' was cancelled before launch.",
@@ -1804,7 +1807,7 @@ def run_clone_job(
             except Exception:
                 pass
 
-        if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+        if cancel_event.is_set() or deadline():
             raise BackendError(
                 "CLONE_CANCELLED",
                 f"Clone of '{plan['sourceName']}' was cancelled before launch.",
@@ -1814,6 +1817,9 @@ def run_clone_job(
         argv = plan["argvPreview"]
         emit({"event": "stage", "stage": "cloning", "message": f"Cloning '{plan['sourceName']}' → '{clean_new_name}'…"})
         emit({"event": "log", "line": "$ " + " ".join(argv)})
+
+        if cancel_event.is_set() or deadline():
+            raise BackendError("CLONE_CANCELLED", "Clone cancelled before launch.", details={"partialArtifacts": []})
 
         proc = subprocess.Popen(
             argv,
@@ -1890,7 +1896,7 @@ def run_clone_job(
                     else:
                         time.sleep(0.05)
 
-                    if not cancel_event.is_set() and cancel_check is not None and cancel_check():
+                    if not cancel_event.is_set() and deadline():
                         cancel_event.set()
 
                     if cancel_event.is_set():
@@ -2007,7 +2013,7 @@ def run_clone_job(
                     except queue.Empty:
                         pass
 
-                    if not cancel_event.is_set() and cancel_check is not None and cancel_check():
+                    if not cancel_event.is_set() and deadline():
                         cancel_event.set()
 
                     if cancel_event.is_set():
@@ -2130,7 +2136,7 @@ def run_clone_job(
                 expected_nvram_plan=nvram_plan,
             )
         except BackendError as exc:
-            cancelled_during_verify = cancel_event.is_set() or (cancel_check is not None and cancel_check())
+            cancelled_during_verify = cancel_event.is_set() or deadline()
             if cancelled_during_verify:
                 verify_term_ok = _ensure_pgid_terminated(
                     proc,
@@ -2183,7 +2189,7 @@ def run_clone_job(
                 details={**(exc.details or {}), "partialArtifacts": artifacts, "cloneName": clean_new_name},
             ) from exc
         except Exception as exc:
-            cancelled_during_verify = cancel_event.is_set() or (cancel_check is not None and cancel_check())
+            cancelled_during_verify = cancel_event.is_set() or deadline()
             if cancelled_during_verify:
                 verify_term_ok = _ensure_pgid_terminated(
                     proc,
@@ -2244,7 +2250,7 @@ def run_clone_job(
 
         # If a cancel signal arrived during final verification, enforce full process-group termination
         # before collecting artifacts so no surviving descendant can modify destination files afterward!
-        if cancel_event.is_set() or (cancel_check is not None and cancel_check()):
+        if cancel_event.is_set() or deadline():
             verify_term_ok = _ensure_pgid_terminated(
                 proc,
                 clone_pgid,
@@ -2289,6 +2295,9 @@ def run_clone_job(
             "nvram": verified["nvram"],
             "macs": verified["macs"],
         }
+    except BackendError as exc:
+        deadline.raise_if_expired(exc)
+        raise
     finally:
         if prev_sigterm is not None:
             signal.signal(signal.SIGTERM, prev_sigterm)
@@ -2323,6 +2332,7 @@ def main_stream_clone(
             storage_dir=params.get("storageDir"),
             custom_files=params.get("customFiles") if isinstance(params.get("customFiles"), dict) else None,
             emit=_emit,
+            timeout=request.get("timeout"),
         )
         _emit({"event": "done", "id": req_id, "ok": True, "data": result})
         return 0

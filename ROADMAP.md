@@ -1,6 +1,19 @@
 # ROADMAP.md — KVM Manager (`net.cloudadrift.kvm-widget`)
 
-## Overview
+## Milestones after v0.1.1
+
+Prioritize reliability before expanding the feature set. Keep storage deletion disabled and automated storage migration deferred.
+
+| Order | Target | Exit criteria |
+|---|---|---|
+| 1 · Data integrity (P0) | v0.1.2 | Snapshot creation and revert reject unsupported writable devices, including those recorded only in a snapshot. Undefine shows and accepts only the latest keep-storage plan for the selected VM. |
+| 2 · Reliability (P1) | v0.1.2 | Wizard requests and expanded VM replies stay with their callers. Clone, create and import jobs have bounded runtimes and report leftovers. Invalid OS variants fail before disk creation or publication. |
+| 3 · Panel accuracy (P2) | v0.1.2 | Path checks, OS search results and snapshot counts match backend state. Wizard warnings use translations. Documentation and desktop checks reflect the release candidate. |
+| 4 · Maintainability (P3) | v0.2.0 | Runtime integration tests run in CI. Extract shared process handling and smaller panel components while preserving tested behavior. |
+
+Track individual checks in [TASKS.md](TASKS.md).
+
+## Original release phases
 
 | Phase | Focus | Priority | Target Milestone |
 |---|---|---|---|
@@ -11,7 +24,7 @@
 | 4 | Host networking, storage pools, storage strategy | High | Host resource management |
 | 5 | New VM wizard | Medium | Provisioning from scratch |
 | 6 | OVA/VMDK importer | Medium | Local image import |
-| 7 | Final testing, documentation, packaging, publication | Essential | Public v1.0 release |
+| 7 | Final testing, documentation, packaging, publication | Essential | Public v0.1.0 release |
 
 ---
 
@@ -55,12 +68,12 @@
 - VM cards (`components/VmCard.qml`):
   - State icon, plain-text name, state, vCPU, RAM, expand placeholder, high-contrast footer (`Persistent/Transient · BIOS/UEFI`, omitting misleading `OS: hvm`).
   - State-appropriate actions: `Start`, `Shutdown` (explicit label + warning color), `Reboot`, `Suspend`/`Resume`, `Console` (`virt-viewer` → `remote-viewer` → `virt-manager --show-domain-console` fallback).
-  - Overflow (`⋮`) menu for destructive operations (`Force off` / `destroy`, `Undefine`, `Undefine + storage`) with explicit confirmation dialogs.
+  - Overflow (`⋮`) menu with explicit confirmation for `Force off` and `Undefine (keep storage)`.
 - Pending-action locks preventing duplicate submissions, with immediate refresh and reconciliation.
 
 ### Exit Criteria
 - All lifecycle controls verified on a live test domain (start, graceful shutdown, reboot, suspend/resume, confirmed force-off, console launch).
-- Destructive domain operations verified on disposable test domains: confirmed `Undefine` removes the domain definition while preserving its backing disk image, and confirmed `Undefine + storage` removes both the domain definition and its associated disk storage.
+- Verify on disposable domains that `Undefine` preserves backing disks and storage deletion returns `FEATURE_DISABLED`.
 - Graceful shutdown handles slow/ignored ACPI without false failure; stalled actions surface actionable feedback.
 - Failed backend refresh preserves existing list and displays an error banner.
 - Layout verified via live Hyprland screenshots with 0, 1, 5, 20, and 50 mock domains.

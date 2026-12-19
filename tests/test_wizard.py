@@ -164,6 +164,34 @@ class WizardBackendTests(unittest.TestCase):
         self.assertLessEqual(len(res_all), 25)
         self.assertGreater(len(res_all), 0)
 
+    def test_os_variant_must_match_installed_short_id_or_generic(self) -> None:
+        catalog = "ubuntu24.04 | Ubuntu 24.04 | linux\n"
+        with mock.patch.object(wiz_mod.shutil, "which", return_value="osinfo-query"), \
+             mock.patch.object(wiz_mod.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, catalog)):
+            self.assertEqual(wiz_mod._validate_os_variant("ubuntu24.04"), "ubuntu24.04")
+            for value in ("ubutnu24.04", "ubuntu", "linux", "Ubuntu24.04"):
+                with self.subTest(value=value):
+                    with self.assertRaises(BackendError) as ctx:
+                        wiz_mod._validate_os_variant(value)
+                    self.assertEqual(ctx.exception.code, "INVALID_PARAM")
+        with mock.patch.object(wiz_mod.shutil, "which", return_value=None):
+            self.assertEqual(wiz_mod._validate_os_variant("generic"), "generic")
+            with self.assertRaises(BackendError):
+                wiz_mod._validate_os_variant("ubuntu24.04")
+
+    def test_search_distinguishes_missing_catalog_from_no_matches(self) -> None:
+        req = {"action": "wizard_os_variants", "params": {"query": "no-such-os"}}
+        generic = {"shortId": "generic", "name": "Generic", "family": "other"}
+        with mock.patch.object(wiz_mod, "_OS_VARIANTS_CACHE", [generic]):
+            unavailable = backend_main.handle_request(req)
+        self.assertFalse(unavailable["ok"])
+        self.assertEqual(unavailable["error"]["code"], "OSINFO_UNAVAILABLE")
+        linux = {"shortId": "archlinux", "name": "Arch Linux", "family": "linux"}
+        with mock.patch.object(wiz_mod, "_OS_VARIANTS_CACHE", [generic, linux]):
+            empty = backend_main.handle_request(req)
+        self.assertTrue(empty["ok"])
+        self.assertEqual(empty["data"]["variants"], [])
+
     def test_recommended_defaults_linux_vs_windows(self) -> None:
         lin = wiz_mod.recommended_defaults_for_os("archlinux", family="linux", uefi_available=True, swtpm_available=True)
         self.assertEqual(lin["diskBus"], "virtio")
@@ -254,6 +282,9 @@ class WizardBackendTests(unittest.TestCase):
             pool_uuid = self._define_dir_pool("wiz-valid-pool", pool_dir, active=True)
 
             spec = self._base_spec(pool_uuid=pool_uuid, iso_path=str(iso_file), name="arch-new-01")
+            with self.assertRaisesRegex(BackendError, "ubutnu24.04"):
+                wiz_mod.inspect_create_vm_plan(TEST_URI, dict(spec, osVariant="ubutnu24.04"))
+            self.assertFalse(list(pool_dir.iterdir()))
             with (
                 mock.patch.object(wiz_mod, "detect_qemu_identity", return_value=_make_confirmed_qemu_id(os.getuid(), os.getgid())),
                 _patch_virt_install_which(),
@@ -567,6 +598,25 @@ class WizardBackendTests(unittest.TestCase):
             ):
                 plan = wiz_mod.inspect_create_vm_plan(TEST_URI, spec)
                 self.assertTrue(plan["canProceed"], msg=plan)
+
+                # A busy child that keeps logging must not reset the overall deadline.
+                dest = Path(plan["destDiskPath"])
+                script = (
+                    "import pathlib, time\n"
+                    f"pathlib.Path({str(dest)!r}).write_bytes(b'partial')\n"
+                    "for i in range(500): print(i, flush=True); time.sleep(0.02)"
+                )
+                with _patch_virt_install_popen(lambda argv, **kw: subprocess.Popen(
+                    [sys.executable, "-c", script], **kw
+                )), self.assertRaises(BackendError) as timed:
+                    wiz_mod.run_create_vm_job(
+                        TEST_URI, spec, expected_plan_fingerprint=plan["planFingerprint"],
+                        emit=lambda ev: None, timeout=1, cancel_grace_seconds=0.1,
+                    )
+                self.assertEqual(timed.exception.code, "OPERATION_TIMEOUT")
+                self.assertEqual(dest.read_bytes(), b"partial")
+                self.assertTrue(any(str(dest) in a for a in timed.exception.details["partialArtifacts"]))
+                dest.unlink()
 
                 cancel_flag = {"set": False}
 
@@ -1541,6 +1591,16 @@ class WizardBackendTests(unittest.TestCase):
         if (!ctx.canCommitCreatePlan('create-plan-1', spec, parsed.plan, false, '')) {{
           throw new Error('Expected canCommitCreatePlan=true');
         }}
+        for (const [path, expected] of [
+          ['/tmp//./ISO Dir /arch.iso', true],
+          ['/tmp/ISO Dir/arch.iso', false],
+          ['/tmp/ISO Dir /arch.iso ', false],
+          ['/tmp/other/../ISO Dir /arch.iso', false]
+        ]) {{
+          const draft = Object.assign({{}}, spec, {{ isoPath: path }});
+          if (ctx.canCommitCreatePlan('create-plan-1', draft, parsed.plan, false, '') !== expected)
+            throw new Error('Wrong ISO path match: ' + path);
+        }}
         // Changing any field invalidates plan match
         const edited = Object.assign({{}}, spec, {{ vcpus: 4 }});
         if (ctx.canCommitCreatePlan('create-plan-1', edited, parsed.plan, false, '')) {{
@@ -1825,10 +1885,23 @@ class WizardBackendTests(unittest.TestCase):
 
                   Component.onCompleted: {{
                     // 1. Test step 0 validation & Windows 11 defaults
+                    if (!wiz.visibleOsVariants.length) {{ console.error("FAIL: missing default choices"); Qt.quit(); return }}
+                    wiz.draftOsSearch = "no-such-os"
+                    wiz.osVariants = []
+                    if (wiz.visibleOsVariants.length) {{ console.error("FAIL: empty results replaced by defaults"); Qt.quit(); return }}
+                    wiz.draftOsSearch = ""
+                    wiz.osVariants = null
+                    if (!wiz.visibleOsVariants.length) {{ console.error("FAIL: no fallback catalog"); Qt.quit(); return }}
+                    wiz.capabilities = Object.assign({{}}, rootItem.capsData, {{uefiAvailable:false, swtpmAvailable:false}})
                     wiz.draftName = "bad name!"
                     if (wiz.step0Valid) {{ console.error("FAIL: bad name accepted"); Qt.quit(); return }}
                     wiz.draftName = "win11-lab"
                     wiz.selectOsVariant("win11", "Windows 11", "winnt")
+                    var expectedWarnings = ["wizard.win11Uefi", "wizard.win11Tpm", "wizard.windowsDrivers"].map(testStrings.t)
+                    if (JSON.stringify(wiz.osDefaultsWarnings) !== JSON.stringify(expectedWarnings)) {{
+                      console.error("FAIL: Windows warnings", wiz.osDefaultsWarnings); Qt.quit(); return
+                    }}
+                    wiz.capabilities = rootItem.capsData
                     if (!wiz.step0Valid || wiz.draftDiskBus !== "sata" || wiz.draftNicModel !== "e1000e") {{
                       console.error("FAIL: win11 defaults not applied", wiz.draftDiskBus, wiz.draftNicModel)
                       Qt.quit(); return
@@ -1846,6 +1919,12 @@ class WizardBackendTests(unittest.TestCase):
                       Qt.quit(); return
                     }}
                     // 3. Test advancing to step 4 triggers inspectPlanRequested and enables commit when plan matches
+                    wiz.isoDiagnostics = {{path: "/tmp/ISO Dir /arch .iso "}}
+                    wiz.draftIsoPath = "/tmp//ISO Dir /./arch .iso "
+                    if (!wiz.activeIsoDiag) {{ console.error("FAIL: lost normalized ISO diagnosis"); Qt.quit(); return }}
+                    wiz.draftIsoPath = "/tmp/ISO Dir /arch .iso"
+                    if (wiz.activeIsoDiag) {{ console.error("FAIL: ignored trailing space"); Qt.quit(); return }}
+                    wiz.draftIsoPath = "/tmp/ISO Dir /arch .iso "
                     wiz.draftPoolUuid = "11111111-1111-4111-8111-111111111111"
                     wiz.draftNetSource = "default"
                     wiz.goToStep(4)

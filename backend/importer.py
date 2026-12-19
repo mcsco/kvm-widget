@@ -71,6 +71,7 @@ from backend.storage import (
     detect_qemu_identity,
     diagnose_storage_path,
 )
+from backend.job_deadline import JobDeadline
 from backend.validation import (
     BackendError,
     validate_path,
@@ -564,7 +565,7 @@ def inspect_import_plan(
         )
 
     # VM settings (validated strictly whenever convertOnly is False)
-    clean_os = _validate_os_variant(spec.get("osVariant") or "generic")
+    clean_os = "generic" if convert_only else _validate_os_variant(spec.get("osVariant") or "generic")
     uefi_avail, _uefi_path = detect_uefi_firmware()
     swtpm_avail = detect_swtpm()
     os_defaults = recommended_defaults_for_os(
@@ -1805,6 +1806,7 @@ def verify_converted_qcow2(
     conn: Any = None,
     libvirt_mod: Any = None,
     peer_check_paths: tuple[str, ...] = (),
+    deadline: JobDeadline | None = None,
 ) -> dict[str, Any]:
     """Verify converted ``.qcow2`` integrity, capacity, peer exclusivity, and post-check identity."""
     try:
@@ -1858,7 +1860,7 @@ def verify_converted_qcow2(
             [binary, "check", "-f", "qcow2", "--output=json", canon],
             capture_output=True,
             text=True,
-            timeout=60,
+            timeout=min(60, deadline.remaining()) if deadline else 60,
             shell=False,
             check=False,
         )
@@ -1950,6 +1952,7 @@ def run_import_job(
     *,
     expected_plan_fingerprint: Any,
     emit: Callable[[dict[str, Any]], None],
+    timeout: float | None = None,
     cancel_check: Callable[[], bool] | None = None,
     cancel_grace_seconds: float = DEFAULT_CANCEL_GRACE_SECONDS,
     kill_wait_seconds: float = 1.0,
@@ -1960,6 +1963,7 @@ def run_import_job(
     staging_parent: str | None = None,
 ) -> dict[str, Any]:
     """Execute a validated asynchronous OVA/VMDK conversion and optional local KVM VM import."""
+    deadline = JobDeadline(timeout, cancel_check)
     expected_fp = _validate_import_plan_fingerprint(expected_plan_fingerprint)
 
     cancel_event = threading.Event()
@@ -1978,7 +1982,7 @@ def run_import_job(
     ctx_convert_only = True
 
     def _is_cancelled() -> bool:
-        return cancel_event.is_set() or (cancel_check is not None and cancel_check())
+        return cancel_event.is_set() or deadline()
 
     def _finalize_cleanup() -> tuple[list[str], list[str]]:
         nonlocal cleaned_up, cleanup_warnings, residual_staging_dirs
@@ -2180,7 +2184,7 @@ def run_import_job(
                 conv_argv,
                 emit=emit,
                 cancel_event=cancel_event,
-                cancel_check=cancel_check,
+                cancel_check=deadline,
                 proc_holder=proc_holder,
                 pgid_holder=pgid_holder,
                 signal_term_at=signal_term_at,
@@ -2277,7 +2281,11 @@ def run_import_job(
                 conn=conn_chk,
                 libvirt_mod=libvirt_mod,
                 peer_check_paths=(dest_disk,),
+                deadline=deadline,
             )
+
+            if not convert_only:
+                _validate_os_variant(plan["osVariant"])
 
             # Check cancellation before publishing to final destination
             if _is_cancelled():
@@ -2299,6 +2307,8 @@ def run_import_job(
             # Verify destination & staging directory identities immediately before atomic no-replace publish
             _revalidate_dest_dir_and_absent(dest_disk, expected_dir_id)
             _verify_staging_dir_unchanged(dest_staging_rec, context_label="before atomic publish")
+            if _is_cancelled():
+                raise BackendError("IMPORT_CANCELLED", "Import cancelled before publishing the disk.")
             _publish_file_no_replace(staged_qcow2, dest_disk)
 
             # Post-publish identity verification on dest_disk (canonical, non-symlink, dev, ino, size, mtime_ns)
@@ -2418,6 +2428,8 @@ def run_import_job(
             if c_warns:
                 res_dict["cleanupWarnings"] = c_warns
                 res_dict["residualStagingDirs"] = residuals
+            if _is_cancelled():
+                raise BackendError("IMPORT_CANCELLED", "Import cancelled during final disk verification.")
             return res_dict
 
         # Stage 4: Create local KVM VM via virt-install --import (reusing Phase 5.2 safeguards!)
@@ -2478,7 +2490,7 @@ def run_import_job(
                 vi_argv,
                 emit=emit,
                 cancel_event=cancel_event,
-                cancel_check=cancel_check,
+                cancel_check=deadline,
                 proc_holder=proc_holder,
                 pgid_holder=pgid_holder,
                 signal_term_at=signal_term_at,
@@ -2637,6 +2649,7 @@ def run_import_job(
                     if art not in partials:
                         partials.append(art)
                 enriched["partialArtifacts"] = partials
+        deadline.raise_if_expired(exc, recovery=enriched)
         if enriched != (exc.details or {}):
             raise BackendError(exc.code, exc.message, details=enriched) from exc
         raise
@@ -2695,6 +2708,7 @@ def main_stream_import(
             spec,
             expected_plan_fingerprint=params.get("planFingerprint"),
             emit=_emit,
+            timeout=request.get("timeout"),
         )
         _emit({"event": "done", "id": req_id, "ok": True, "data": result})
         return 0

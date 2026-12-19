@@ -843,6 +843,21 @@ class AsyncCloningTests(unittest.TestCase):
             # Must enforce bounded SIGKILL deadline well before the 30s sleep!
             self.assertLess(elapsed, 2.5, msg=f"Cancellation blocked for {elapsed:.2f}s")
 
+            # The same silent child must be reaped without a user cancellation.
+            patcher, vc_calls = _patch_virt_clone_popen(_spawn_stubborn)
+            started = time.monotonic()
+            with patcher, self.assertRaises(BackendError) as timed:
+                clone_mod.run_clone_job(
+                    TEST_URI, dom_uuid, new_name="clone-f6-dst",
+                    expected_config_fingerprint=plan["configFingerprint"],
+                    expected_plan_fingerprint=plan["planFingerprint"],
+                    emit=lambda ev: None, timeout=0.6, cancel_grace_seconds=0.1,
+                )
+            self.assertEqual(len(vc_calls), 1)
+            self.assertEqual(timed.exception.code, "OPERATION_TIMEOUT")
+            self.assertEqual(timed.exception.details["partialArtifacts"], [])
+            self.assertLess(time.monotonic() - started, 3)
+
             # 2. Cancellation arriving during final verification preserves artifacts and reports CLONE_CANCELLED!
             cancel_during_verify = {"flag": False}
 

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 import re
 from pathlib import PurePosixPath
@@ -150,10 +149,9 @@ def validate_timeout(
         return default
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
         raise BackendError("INVALID_TIMEOUT", "Timeout must be a number of seconds.")
-    value = float(timeout)
-    if not math.isfinite(value) or value < MIN_TIMEOUT_SECONDS or value > maximum:
+    if not MIN_TIMEOUT_SECONDS <= timeout <= maximum:
         raise BackendError(
             "INVALID_TIMEOUT",
             f"Timeout must be a finite number between {MIN_TIMEOUT_SECONDS} and {maximum} seconds.",
         )
-    return value
+    return float(timeout)

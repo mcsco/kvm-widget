@@ -25,6 +25,7 @@ Rectangle {
   property var detailsData: null
   property var statsData: null
   property var snapshotData: null
+  property var snapshotCount: domain.snapshotCount
   property bool detailsLoading: false
   property string detailsError: ""
   property var hardwareReconcileInfo: null
@@ -110,9 +111,8 @@ Rectangle {
     if (domain.firmware) parts.push(String(domain.firmware).toUpperCase())
     if (domain.osName) parts.push(String(domain.osName))
     if (domain.autostart === true) parts.push(strings.t("vm.autostart"))
-    if (Number(domain.snapshotCount || 0) > 0) {
-      var count = Number(domain.snapshotCount)
-      parts.push(strings.tn("vm.snapshots", count).arg(count))
+    if (Number.isInteger(snapshotCount) && snapshotCount >= 0) {
+      parts.push(strings.tn("vm.snapshots", snapshotCount).arg(snapshotCount))
     }
     return parts.join(" · ")
   }

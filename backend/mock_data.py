@@ -95,7 +95,7 @@ def build_mock_snapshot(count: int) -> dict[str, Any]:
 
 def _resolve_mock_profile(domain_uuid: str, name: str, state: str) -> dict[str, Any]:
     """Match a mock domain UUID or name to its deterministic profile so details match the VM card."""
-    for dom in generate_mock_domains(50):
+    for dom in generate_mock_domains(200):
         if dom["uuid"] == domain_uuid:
             return dom
     for base_name, title, vcpus, memory_mib, firmware, persistent, os_name in _PROFILES:
@@ -129,6 +129,39 @@ def _resolve_mock_profile(domain_uuid: str, name: str, state: str) -> dict[str, 
 def _mock_disk_slug(name: str) -> str:
     safe = "".join(ch if (ch.isalnum() or ch in "._-") else "-" for ch in str(name or "vm")).strip("-")
     return safe or "vm"
+
+
+def _mock_snapshots(count: int, shutoff: bool) -> list[dict[str, Any]]:
+    """Build a linear history matching the count in the mock inventory."""
+    history = [
+        ("post-upgrade", "Before kernel update", 1765980000),
+        ("clean-install", "Fresh OS setup", 1765900000),
+        ("initial-setup", "Initial configuration", 1765810000),
+    ][:count]
+    snapshots = []
+    for index, (name, description, created) in enumerate(history):
+        delete_reason = None
+        if not shutoff:
+            delete_reason = "Shut down the VM before deleting a snapshot."
+        elif index > 0:
+            delete_reason = "Delete dependent child snapshot(s) first (1 child)."
+        snapshots.append({
+            "name": name,
+            "fingerprint": "abc"[index] * 64,
+            "metadataReadable": True,
+            "description": description,
+            "creationTime": created,
+            "state": "shutoff",
+            "parent": history[index + 1][0] if index + 1 < len(history) else None,
+            "isCurrent": index == 0,
+            "childrenCount": int(index > 0),
+            "isExternal": False,
+            "canRevert": shutoff,
+            "revertBlockedReason": None if shutoff else "Shut down the VM before reverting a snapshot.",
+            "canDelete": delete_reason is None,
+            "deleteBlockedReason": delete_reason,
+        })
+    return snapshots
 
 
 def build_mock_domain_details(domain_uuid: str, name: str = "arch-dev", state: str = "running") -> dict[str, Any]:
@@ -338,50 +371,7 @@ def build_mock_domain_details(domain_uuid: str, name: str = "arch-dev", state: s
                 if is_shutoff
                 else "Shut down the VM first. Only offline internal snapshots are supported here."
             ),
-            "snapshots": [
-                {
-                    "name": "post-upgrade",
-                    "fingerprint": "a" * 64,
-                    "metadataReadable": True,
-                    "description": "Before kernel update",
-                    "creationTime": 1765980000,
-                    "state": "shutoff",
-                    "parent": "clean-install",
-                    "isCurrent": True,
-                    "childrenCount": 0,
-                    "isExternal": False,
-                    "canRevert": is_shutoff,
-                    "revertBlockedReason": (
-                        None if is_shutoff else "Shut down the VM before reverting a snapshot."
-                    ),
-                    "canDelete": is_shutoff,
-                    "deleteBlockedReason": (
-                        None if is_shutoff else "Shut down the VM before deleting a snapshot."
-                    ),
-                },
-                {
-                    "name": "clean-install",
-                    "fingerprint": "b" * 64,
-                    "metadataReadable": True,
-                    "description": "Fresh OS setup",
-                    "creationTime": 1765900000,
-                    "state": "shutoff",
-                    "parent": None,
-                    "isCurrent": False,
-                    "childrenCount": 1,
-                    "isExternal": False,
-                    "canRevert": is_shutoff,
-                    "revertBlockedReason": (
-                        None if is_shutoff else "Shut down the VM before reverting a snapshot."
-                    ),
-                    "canDelete": False,
-                    "deleteBlockedReason": (
-                        "Delete dependent child snapshot(s) first (1 child)."
-                        if is_shutoff
-                        else "Shut down the VM before deleting a snapshot."
-                    ),
-                },
-            ],
+            "snapshots": _mock_snapshots(profile.get("snapshotCount", 2), is_shutoff),
         },
     }
 
